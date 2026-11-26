@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saveRoomOwnerToken } from "@/lib/room-owner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -30,6 +30,19 @@ const features = [
     icon: "◇",
   },
 ];
+
+type User = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+type AuthResponse = {
+  success?: boolean;
+  data?: {
+    user?: User;
+  };
+};
 
 function WhiteboardPreview() {
   return (
@@ -107,6 +120,50 @@ function WhiteboardPreview() {
 export default function Home() {
   const router = useRouter();
 
+  const [user, setUser] = useState<User | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSession() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+
+        const result: AuthResponse = await response.json();
+
+        if (active && response.ok && result.success && result.data?.user) {
+          setUser(result.data.user);
+        }
+      } catch {
+        // Visitors without an active session can still create boards.
+      } finally {
+        if (active) setCheckingSession(false);
+      }
+    }
+
+    void loadSession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function getUserInitials(currentUser: User) {
+    const source = currentUser.name.trim() || currentUser.email;
+    const parts = source.split(/\\s+/).filter(Boolean);
+
+    if (parts.length > 1) {
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    }
+
+    return source.slice(0, 2).toUpperCase();
+  }
+
   const [isCreating, setIsCreating] = useState(false);
 
   async function createBoard() {
@@ -167,9 +224,22 @@ export default function Home() {
           <Link href="#how-it-works">How it works</Link>
         </div>
 
-        <button className="nav-cta" onClick={createBoard} disabled={isCreating}>
-          Create a board <span>↗</span>
-        </button>
+        {checkingSession ? (
+          <span className="nav-session-placeholder" aria-hidden="true" />
+        ) : user ? (
+          <Link
+            href="/account"
+            className="nav-user-avatar"
+            aria-label={`Open account for ${user.name}`}
+            title={`${user.name} (${user.email})`}
+          >
+            {getUserInitials(user)}
+          </Link>
+        ) : (
+          <Link href="/account" className="nav-cta">
+            Register
+          </Link>
+        )}
       </nav>
 
       <section className="hero-section">

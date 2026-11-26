@@ -7,6 +7,7 @@ import roomRoutes from "./routes/room.routes";
 import { prisma } from "./lib/prisma";
 import { randomUUID } from "crypto";
 import { authorizeRoomCredential } from "./lib/room-auth";
+import authRoutes from "./routes/auth.routes";
 
 dotenv.config();
 
@@ -48,6 +49,9 @@ app.get("/api/health", (_req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
 // Room routes
 app.use("/api/rooms", roomRoutes);
