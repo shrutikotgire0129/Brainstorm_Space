@@ -155,13 +155,7 @@ export default function Home() {
 
   function getUserInitials(currentUser: User) {
     const source = currentUser.name.trim() || currentUser.email;
-    const parts = source.split(/\\s+/).filter(Boolean);
-
-    if (parts.length > 1) {
-      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-    }
-
-    return source.slice(0, 2).toUpperCase();
+    return source.charAt(0).toUpperCase();
   }
 
   const [isCreating, setIsCreating] = useState(false);

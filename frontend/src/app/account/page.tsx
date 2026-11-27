@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -164,11 +163,9 @@ export default function AccountPage() {
       setPassword("");
       setName("");
       setMode("login");
-      setMessage("You have been logged out successfully.");
+      window.location.replace("/");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to log out.",
-      );
+      setError(err instanceof Error ? err.message : "Unable to log out.");
     } finally {
       setSubmitting(false);
     }
@@ -191,34 +188,28 @@ export default function AccountPage() {
 
       <section className="account-content">
         <div className="account-intro">
-          <span className="account-eyebrow">
-            YOUR CREATIVE SPACE
-          </span>
+          <span className="account-eyebrow">YOUR CREATIVE SPACE</span>
           <h1>
             Ideas are better
             <br />
             <span>when shared.</span>
           </h1>
           <p>
-            Access your Brainstorm Space account and continue
-            collaborating with your team.
+            Access your Brainstorm Space account and continue collaborating with
+            your team.
           </p>
         </div>
 
         <div className="account-card">
           {loading ? (
-            <div className="account-loading">
-              Checking your session...
-            </div>
+            <div className="account-loading">Checking your session...</div>
           ) : user ? (
             <div className="account-profile">
               <div className="account-avatar">
                 {user.name.charAt(0).toUpperCase()}
               </div>
 
-              <span className="account-status">
-                AUTHENTICATED ACCOUNT
-              </span>
+              <span className="account-status">AUTHENTICATED ACCOUNT</span>
 
               <h2>Welcome, {user.name}</h2>
               <p className="account-email">{user.email}</p>
@@ -274,9 +265,7 @@ export default function AccountPage() {
 
               <div className="account-form-heading">
                 <h2>
-                  {mode === "login"
-                    ? "Welcome back"
-                    : "Create your account"}
+                  {mode === "login" ? "Welcome back" : "Create your account"}
                 </h2>
                 <p>
                   {mode === "login"
@@ -338,9 +327,7 @@ export default function AccountPage() {
                     id="account-password"
                     type="password"
                     autoComplete={
-                      mode === "login"
-                        ? "current-password"
-                        : "new-password"
+                      mode === "login" ? "current-password" : "new-password"
                     }
                     placeholder={
                       mode === "login"
@@ -356,7 +343,8 @@ export default function AccountPage() {
 
                   {mode === "register" && (
                     <span className="account-field-hint">
-                      Use at least 12 characters, including a letter and a number.
+                      Use at least 12 characters, including a letter and a
+                      number.
                     </span>
                   )}
                 </div>
