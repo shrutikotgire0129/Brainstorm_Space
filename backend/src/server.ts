@@ -9,6 +9,7 @@ import { randomUUID } from "crypto";
 import { authorizeRoomCredential } from "./lib/room-auth";
 import authRoutes from "./routes/auth.routes";
 import helmet from "helmet";
+import type { ErrorRequestHandler } from "express";
 
 dotenv.config();
 
@@ -68,6 +69,36 @@ app.use("/api/auth", authRoutes);
 
 // Room routes
 app.use("/api/rooms", roomRoutes);
+
+// Centralized error handler
+const errorHandler: ErrorRequestHandler = (
+  error: unknown,
+  _req,
+  res,
+  _next,
+) => {
+  console.error("Unhandled request error:", error);
+
+  const status =
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    typeof error.status === "number"
+      ? error.status
+      : 500;
+
+  const safeStatus = status >= 400 && status < 600 ? status : 500;
+
+  res.status(safeStatus).json({
+    success: false,
+    message:
+      safeStatus === 400
+        ? "Invalid request payload."
+        : "An unexpected server error occurred.",
+  });
+};
+
+app.use(errorHandler);
 
 type Participant = {
   id: string;
@@ -405,8 +436,63 @@ io.on("connection", (socket) => {
   });
 });
 
-// Start HTTP and Socket.IO server
-httpServer.listen(PORT, () => {
-  console.log(`Brainstorm Space API running on http://localhost:${PORT}`);
-  console.log("Socket.IO server is ready.");
-});
+// Start HTTP and Socket.IO server after database connectivity is verified
+async function startServer() {
+  try {
+    await prisma.$connect();
+
+    console.log("Database connection established.");
+
+    httpServer.listen(PORT, () => {
+      console.log(`Brainstorm Space API running on http://localhost:${PORT}`);
+      console.log("Socket.IO server is ready.");
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    await prisma.$disconnect();
+    process.exit(1);
+  }
+}
+
+// Graceful shutdown
+let isShuttingDown = false;
+
+async function shutdown(signal: string) {
+  if (isShuttingDown) return;
+
+  isShuttingDown = true;
+  console.log(`${signal} received. Shutting down gracefully...`);
+
+  const forceShutdown = setTimeout(() => {
+    console.error("Graceful shutdown timed out.");
+    process.exit(1);
+  }, 10_000);
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      io.close((error) => {
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    await prisma.$disconnect();
+
+    clearTimeout(forceShutdown);
+
+    console.log("Database disconnected. Server shutdown complete.");
+    process.exit(0);
+  } catch (error) {
+    clearTimeout(forceShutdown);
+    console.error("Error during shutdown:", error);
+    process.exit(1);
+  }
+}
+
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
+
+void startServer();
