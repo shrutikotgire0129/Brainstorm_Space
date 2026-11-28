@@ -142,6 +142,13 @@ io.on("connection", (socket) => {
   let roomOperationId = 0;
   let pendingRoomId: string | null = null;
 
+  // Server-side cursor rate limit: 20 events per second per socket.
+  let cursorWindowStart = Date.now();
+  let cursorEventCount = 0;
+
+  const CURSOR_RATE_LIMIT = 20;
+  const CURSOR_RATE_WINDOW_MS = 1_000;
+
   socket.on("join-room", async (payload: unknown) => {
     let operationId: number | null = null;
 
@@ -360,6 +367,20 @@ io.on("connection", (socket) => {
   socket.on("cursor-move", async (payload: unknown) => {
     try {
       if (!payload || typeof payload !== "object") return;
+
+      // Enforce the per-socket cursor event rate limit.
+      const now = Date.now();
+
+      if (now - cursorWindowStart >= CURSOR_RATE_WINDOW_MS) {
+        cursorWindowStart = now;
+        cursorEventCount = 0;
+      }
+
+      cursorEventCount++;
+
+      if (cursorEventCount > CURSOR_RATE_LIMIT) {
+        return;
+      }
 
       const { roomId, x, y } = payload as {
         roomId?: unknown;
