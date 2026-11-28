@@ -39,6 +39,28 @@ const accessRequestStatusLimiter = rateLimit({
   },
 });
 
+const createRoomLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many board creation attempts. Please try again later.",
+  },
+});
+
+const shareLinkLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many share-link creation attempts. Please try again later.",
+  },
+});
+
 const createRoomSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
 });
@@ -92,7 +114,7 @@ const reviewAccessRequestSchema = z.object({
 });
 
 // Create a room
-router.post("/", async (req, res) => {
+router.post("/", createRoomLimiter, async (req, res) => {
   try {
     const result = createRoomSchema.safeParse(req.body);
 
@@ -479,10 +501,12 @@ router.get("/:roomId/share-link", async (req, res) => {
 
 // Create or rotate a reusable board share link.
 // Requires creator authorization.
-router.post("/:roomId/share-link", async (req, res) => {
+router.post("/:roomId/share-link", shareLinkLimiter, async (req, res) => {
   try {
+    const roomId = req.params.roomId as string;
+
     const authorization = await verifyRoomOwner(
-      req.params.roomId,
+      roomId,
       req.get("authorization"),
     );
 
@@ -509,7 +533,7 @@ router.post("/:roomId/share-link", async (req, res) => {
     const settings = await prisma.$transaction(async (tx) => {
       const existingSettings = await tx.boardShareSettings.findUnique({
         where: {
-          roomId: req.params.roomId,
+          roomId: roomId,
         },
         select: {
           id: true,
@@ -543,10 +567,10 @@ router.post("/:roomId/share-link", async (req, res) => {
 
       return tx.boardShareSettings.upsert({
         where: {
-          roomId: req.params.roomId,
+          roomId: roomId,
         },
         create: {
-          roomId: req.params.roomId,
+          roomId: roomId,
           tokenHash,
           permission: result.data.permission ?? "VIEWER",
           accessMode: result.data.accessMode ?? "INSTANT",
