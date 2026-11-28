@@ -149,6 +149,13 @@ io.on("connection", (socket) => {
   const CURSOR_RATE_LIMIT = 20;
   const CURSOR_RATE_WINDOW_MS = 1_000;
 
+  // Server-side room join rate limit: 10 attempts per 10 seconds per socket.
+  let joinWindowStart = Date.now();
+  let joinAttemptCount = 0;
+
+  const JOIN_RATE_LIMIT = 10;
+  const JOIN_RATE_WINDOW_MS = 10_000;
+
   socket.on("join-room", async (payload: unknown) => {
     let operationId: number | null = null;
 
@@ -160,6 +167,20 @@ io.on("connection", (socket) => {
       };
 
       if (typeof roomId !== "string" || !roomId.trim() || roomId.length > 64) {
+        return;
+      }
+
+      // Enforce the per-socket room join rate limit.
+      const now = Date.now();
+
+      if (now - joinWindowStart >= JOIN_RATE_WINDOW_MS) {
+        joinWindowStart = now;
+        joinAttemptCount = 0;
+      }
+
+      joinAttemptCount++;
+
+      if (joinAttemptCount > JOIN_RATE_LIMIT) {
         return;
       }
       operationId = ++roomOperationId;
