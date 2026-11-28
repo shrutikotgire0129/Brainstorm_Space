@@ -8,6 +8,7 @@ import { prisma } from "./lib/prisma";
 import { randomUUID } from "crypto";
 import { authorizeRoomCredential } from "./lib/room-auth";
 import authRoutes from "./routes/auth.routes";
+import helmet from "helmet";
 
 dotenv.config();
 
@@ -29,9 +30,21 @@ const io = new Server(httpServer, {
     methods: ["GET", "POST"],
     credentials: true,
   },
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+
+    if (!origin || origin === FRONTEND_URL) {
+      callback(null, true);
+      return;
+    }
+
+    callback("Origin not allowed", false);
+  },
 });
 
 // Express middleware
+app.use(helmet());
+
 app.use(
   cors({
     origin: FRONTEND_URL,
