@@ -321,6 +321,16 @@ export default function AdminDashboardPage() {
             <span className="rounded-full border border-[#eae8e4] bg-white px-3 py-1.5 text-xs font-medium text-[#625e69]">
               Last 7 days
             </span>
+            {(state.user.role === "SUPER_ADMIN" ||
+              state.user.role === "OPS_ADMIN") && (
+              <Link
+                href="/admin/rooms"
+                className="rounded-xl border border-[#eae8e4] bg-white px-4 py-2 text-sm font-medium text-[#55515f] transition hover:border-[#c9c1ee] hover:text-[#624fc4]"
+              >
+                Manage rooms
+              </Link>
+            )}
+
             <Link
               href="/"
               className="rounded-xl border border-[#eae8e4] bg-white px-4 py-2 text-sm font-medium text-[#55515f] transition hover:border-[#c9c1ee] hover:text-[#624fc4]"

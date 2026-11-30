@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const SESSION_COOKIE_NAME = "brainstorm_space_session";
 const SESSION_TOKEN_PATTERN = /^[A-Za-z0-9_-]{40,128}$/;
 
-type AdminMethod = "GET" | "PATCH";
+type AdminMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
 function getConfiguration() {
   const backendUrl = (
@@ -38,7 +38,7 @@ export async function handleAdminProxy(
   path: string,
   method: AdminMethod = "GET",
 ): Promise<NextResponse> {
-  if (method === "PATCH" && !isSameOrigin(request)) {
+  if (method !== "GET" && !isSameOrigin(request)) {
     return NextResponse.json(
       {
         success: false,
@@ -80,11 +80,10 @@ export async function handleAdminProxy(
 
   let body: string | undefined;
 
-  if (method === "PATCH") {
-    headers.set("content-type", "application/json");
-    body = await request.text();
+  if (method === "PATCH" || method === "POST") {
+    const requestBody = await request.text();
 
-    if (!body) {
+    if (method === "PATCH" && !requestBody) {
       return NextResponse.json(
         {
           success: false,
@@ -92,6 +91,11 @@ export async function handleAdminProxy(
         },
         { status: 400 },
       );
+    }
+
+    if (requestBody) {
+      headers.set("content-type", "application/json");
+      body = requestBody;
     }
   }
 

@@ -8,6 +8,7 @@ import {
   requirePermission,
 } from "../middleware/admin-auth";
 import { requireAuthProxy } from "../middleware/auth-proxy";
+import adminRoomsRouter from "./admin-rooms.routes";
 
 const router = Router();
 
@@ -574,5 +575,7 @@ router.patch(
     }
   },
 );
+
+router.use("/rooms", adminRoomsRouter);
 
 export default router;
