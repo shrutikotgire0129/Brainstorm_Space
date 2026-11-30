@@ -35,6 +35,7 @@ type User = {
   id: string;
   name: string;
   email: string;
+  role: "USER" | "SUPER_ADMIN" | "OPS_ADMIN" | "PEOPLE_ADMIN";
 };
 
 type AuthResponse = {

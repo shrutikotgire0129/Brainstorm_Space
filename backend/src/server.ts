@@ -10,6 +10,7 @@ import { authorizeRoomCredential } from "./lib/room-auth";
 import authRoutes from "./routes/auth.routes";
 import helmet from "helmet";
 import type { ErrorRequestHandler } from "express";
+import adminRoutes from "./routes/admin.routes";
 
 dotenv.config();
 
@@ -66,6 +67,9 @@ app.get("/api/health", (_req, res) => {
 
 // Authentication routes
 app.use("/api/auth", authRoutes);
+
+// Administrator routes
+app.use("/api/admin", adminRoutes);
 
 // Room routes
 app.use("/api/rooms", roomRoutes);

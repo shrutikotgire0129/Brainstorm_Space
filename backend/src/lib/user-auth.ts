@@ -1,4 +1,4 @@
-﻿import argon2 from "argon2";
+import argon2 from "argon2";
 import { prisma } from "./prisma";
 import { generateSecureToken, hashToken } from "./owner-auth";
 import { Prisma } from "../generated/prisma/client";
@@ -21,6 +21,7 @@ export type PublicUser = {
   id: string;
   name: string;
   email: string;
+  role: "USER" | "SUPER_ADMIN" | "OPS_ADMIN" | "PEOPLE_ADMIN";
 };
 
 export type AuthenticationResult =
@@ -41,6 +42,7 @@ const publicUserSelect = {
   id: true,
   name: true,
   email: true,
+  role: true,
 } as const;
 
 export async function registerUser(
@@ -49,10 +51,13 @@ export async function registerUser(
   password: string,
 ): Promise<{ user: PublicUser; session: CreatedSession }> {
   const normalizedEmail = email.trim().toLowerCase();
+
   const normalizedName = name.trim();
 
   const passwordHash = await argon2.hash(password, ARGON2_OPTIONS);
+
   const token = generateSecureToken();
+
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
   try {
@@ -110,12 +115,13 @@ export async function authenticateUser(
 
   if (!user) {
     await argon2.verify(await DUMMY_PASSWORD_HASH, password);
+
     return { success: false };
   }
 
   const passwordMatches = await argon2.verify(user.passwordHash, password);
 
-  if (!passwordMatches) {
+  if (!passwordMatches || user.status !== "ACTIVE") {
     return { success: false };
   }
 
@@ -125,6 +131,7 @@ export async function authenticateUser(
       id: user.id,
       name: user.name,
       email: user.email,
+      role: user.role,
     },
   };
 }
@@ -133,14 +140,26 @@ export async function createUserSession(
   userId: string,
 ): Promise<CreatedSession> {
   const token = generateSecureToken();
+
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
 
-  await prisma.userSession.create({
-    data: {
-      userId,
-      tokenHash: hashToken(token),
-      expiresAt,
-    },
+  await prisma.$transaction(async (transaction) => {
+    const user = await transaction.user.findUnique({
+      where: { id: userId },
+      select: { status: true },
+    });
+
+    if (!user || user.status !== "ACTIVE") {
+      throw new Error("ACCOUNT_SUSPENDED");
+    }
+
+    await transaction.userSession.create({
+      data: {
+        userId,
+        tokenHash: hashToken(token),
+        expiresAt,
+      },
+    });
   });
 
   return {
@@ -162,6 +181,9 @@ export async function getSessionUser(
       revokedAt: null,
       expiresAt: {
         gt: new Date(),
+      },
+      user: {
+        status: "ACTIVE",
       },
     },
     select: {

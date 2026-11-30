@@ -13,6 +13,7 @@ type AuthResponse = {
       id: string;
       name: string;
       email: string;
+      role: "USER" | "SUPER_ADMIN" | "OPS_ADMIN" | "PEOPLE_ADMIN";
     };
     sessionToken?: string;
     expiresAt?: string;
