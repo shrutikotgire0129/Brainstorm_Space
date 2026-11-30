@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Prisma } from "../generated/prisma/client";
 import { prisma } from "../lib/prisma";
 import { requirePermission } from "../middleware/admin-auth";
+import { createAdminAuditLog } from "../services/admin-audit";
 
 const router = Router();
 
@@ -239,6 +240,15 @@ router.post(
         });
       }
 
+      const actor = req.adminUser;
+
+      if (!actor) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
       const revokedAt = new Date();
 
       const result = await prisma.$transaction(async (transaction) => {
@@ -299,14 +309,26 @@ router.post(
           rejectedRequests = requestResult.count;
         }
 
+        const revoked = {
+          shareSettings: shareResult.count,
+          invitations: invitationResult.count,
+          guestAccesses: guestResult.count,
+          rejectedRequests,
+        };
+
+        if (Object.values(revoked).some((count) => count > 0)) {
+          await createAdminAuditLog(transaction, actor, {
+            action: "ROOM_ACCESS_REVOKED",
+            targetType: "ROOM",
+            targetId: room.id,
+            targetLabel: room.name,
+            metadata: revoked,
+          });
+        }
+
         return {
           room,
-          revoked: {
-            shareSettings: shareResult.count,
-            invitations: invitationResult.count,
-            guestAccesses: guestResult.count,
-            rejectedRequests,
-          },
+          revoked,
         };
       });
 
@@ -353,6 +375,15 @@ router.delete(
         });
       }
 
+      const actor = req.adminUser;
+
+      if (!actor) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required.",
+        });
+      }
+
       const deletedRoom = await prisma.$transaction(async (transaction) => {
         const room = await transaction.room.findUnique({
           where: { id: roomId.data },
@@ -365,6 +396,13 @@ router.delete(
         if (!room) {
           return null;
         }
+
+        await createAdminAuditLog(transaction, actor, {
+          action: "ROOM_DELETED",
+          targetType: "ROOM",
+          targetId: room.id,
+          targetLabel: room.name,
+        });
 
         await transaction.room.delete({
           where: { id: room.id },

@@ -134,6 +134,7 @@ model User {
   updatedAt    DateTime @updatedAt
 
   sessions UserSession[]
+  adminAuditLogs AdminAuditLog[]
   status       UserStatus @default(ACTIVE)
 }
 
@@ -150,4 +151,31 @@ model UserSession {
 
   @@index([userId, revokedAt, expiresAt])
   @@index([expiresAt])
+}
+
+enum AdminAuditTargetType {
+  USER
+  ROOM
+  SYSTEM
+}
+
+model AdminAuditLog {
+  id          String               @id @default(cuid())
+  actorId     String?
+  actorName   String
+  actorEmail  String
+  actorRole   UserRole
+  action      String
+  targetType  AdminAuditTargetType
+  targetId    String?
+  targetLabel String?
+  metadata    Json?
+  createdAt   DateTime             @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId, createdAt])
+  @@index([actorId, createdAt])
 }

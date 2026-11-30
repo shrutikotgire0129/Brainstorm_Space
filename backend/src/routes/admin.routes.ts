@@ -9,6 +9,7 @@ import {
 } from "../middleware/admin-auth";
 import { requireAuthProxy } from "../middleware/auth-proxy";
 import adminRoomsRouter from "./admin-rooms.routes";
+import { createAdminAuditLog } from "../services/admin-audit";
 
 const router = Router();
 
@@ -31,6 +32,37 @@ const roleUpdateSchema = z.object({
 const statusUpdateSchema = z.object({
   status: statusSchema,
 });
+
+const auditActionSchema = z.enum([
+  "USER_ROLE_UPDATED",
+  "USER_SUSPENDED",
+  "USER_REACTIVATED",
+  "ROOM_ACCESS_REVOKED",
+  "ROOM_DELETED",
+]);
+
+const auditTargetTypeSchema = z.enum(["USER", "ROOM", "SYSTEM"]);
+
+const auditListSchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+    search: z.string().trim().max(100).default(""),
+    action: auditActionSchema.optional(),
+    targetType: auditTargetTypeSchema.optional(),
+    from: z.string().datetime({ offset: true }).optional(),
+    to: z.string().datetime({ offset: true }).optional(),
+  })
+  .refine(
+    (filters) =>
+      !filters.from ||
+      !filters.to ||
+      new Date(filters.from) <= new Date(filters.to),
+    {
+      message: "The start date must not be later than the end date.",
+      path: ["from"],
+    },
+  );
 
 const userSelect = {
   id: true,
@@ -388,11 +420,26 @@ router.patch(
             }
           }
 
-          return transaction.user.update({
+          const updated = await transaction.user.update({
             where: { id: target.id },
             data: { role: nextRole },
             select: userSelect,
           });
+
+          if (target.role !== nextRole) {
+            await createAdminAuditLog(transaction, actor, {
+              action: "USER_ROLE_UPDATED",
+              targetType: "USER",
+              targetId: target.id,
+              targetLabel: target.id,
+              metadata: {
+                previousRole: target.role,
+                newRole: nextRole,
+              },
+            });
+          }
+
+          return updated;
         },
         {
           isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
@@ -515,14 +562,35 @@ router.patch(
             select: userSelect,
           });
 
+          let revokedSessionsCount = 0;
+
           if (nextStatus === "SUSPENDED") {
-            await transaction.userSession.updateMany({
+            const revokedSessions = await transaction.userSession.updateMany({
               where: {
                 userId: target.id,
                 revokedAt: null,
               },
               data: {
                 revokedAt: new Date(),
+              },
+            });
+
+            revokedSessionsCount = revokedSessions.count;
+          }
+
+          if (target.status !== nextStatus) {
+            await createAdminAuditLog(transaction, actor, {
+              action:
+                nextStatus === "SUSPENDED"
+                  ? "USER_SUSPENDED"
+                  : "USER_REACTIVATED",
+              targetType: "USER",
+              targetId: target.id,
+              targetLabel: target.id,
+              metadata: {
+                previousStatus: target.status,
+                newStatus: nextStatus,
+                revokedSessionsCount,
               },
             });
           }
@@ -575,6 +643,110 @@ router.patch(
     }
   },
 );
+
+router.get("/audit", requirePermission("audit:read"), async (req, res) => {
+  try {
+    const parsed = auditListSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid audit log filters.",
+        errors: parsed.error.flatten(),
+      });
+    }
+
+    const { page, limit, search, action, targetType, from, to } = parsed.data;
+
+    const where: Prisma.AdminAuditLogWhereInput = {
+      ...(action ? { action } : {}),
+      ...(targetType ? { targetType } : {}),
+      ...(from || to
+        ? {
+            createdAt: {
+              ...(from ? { gte: new Date(from) } : {}),
+              ...(to ? { lte: new Date(to) } : {}),
+            },
+          }
+        : {}),
+      ...(search
+        ? {
+            OR: [
+              {
+                actorName: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              },
+              {
+                actorEmail: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              },
+              {
+                targetLabel: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              },
+              {
+                targetId: {
+                  contains: search,
+                  mode: "insensitive",
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const [logs, total] = await Promise.all([
+      prisma.adminAuditLog.findMany({
+        where,
+        select: {
+          id: true,
+          actorId: true,
+          actorName: true,
+          actorEmail: true,
+          actorRole: true,
+          action: true,
+          targetType: true,
+          targetId: true,
+          targetLabel: true,
+          metadata: true,
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.adminAuditLog.count({ where }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        logs,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit),
+        },
+      },
+    });
+  } catch (error) {
+    console.error("Admin audit log retrieval error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to retrieve audit logs.",
+    });
+  }
+});
 
 router.use("/rooms", adminRoomsRouter);
 

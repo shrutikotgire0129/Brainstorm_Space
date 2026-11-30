@@ -331,6 +331,15 @@ export default function AdminDashboardPage() {
               </Link>
             )}
 
+            {state.dashboard && (
+              <Link
+                href="/admin/audit"
+                className="rounded-xl border border-[#eae8e4] bg-white px-4 py-2 text-sm font-medium text-[#55515f] transition hover:border-[#c9c1ee] hover:text-[#624fc4]"
+              >
+                Audit logs
+              </Link>
+            )}
+
             <Link
               href="/"
               className="rounded-xl border border-[#eae8e4] bg-white px-4 py-2 text-sm font-medium text-[#55515f] transition hover:border-[#c9c1ee] hover:text-[#624fc4]"
