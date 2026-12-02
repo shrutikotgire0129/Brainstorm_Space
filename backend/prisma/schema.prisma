@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -35,6 +36,23 @@ enum BoardAccessRequestStatus {
   REJECTED
 }
 
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DepartmentRole {
+  HEAD
+  MEMBER
+}
+
+enum DepartmentResourceType {
+  DOCUMENT
+  LINK
+  GUIDE
+  OTHER
+}
+
 model Room {
   id             String   @id @default(cuid())
   name           String   @default("Untitled Board")
@@ -44,21 +62,21 @@ model Room {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  shareSettings  BoardShareSettings?
-  invitations    BoardInvite[]
-  guestAccesses  BoardGuestAccess[]
+  shareSettings BoardShareSettings?
+  invitations   BoardInvite[]
+  guestAccesses BoardGuestAccess[]
 }
 
 model BoardShareSettings {
-  id         String           @id @default(cuid())
-  roomId     String           @unique
-  tokenHash  String?          @unique
-  permission SharePermission  @default(VIEWER)
-  accessMode ShareAccessMode  @default(INSTANT)
+  id         String          @id @default(cuid())
+  roomId     String          @unique
+  tokenHash  String?         @unique
+  permission SharePermission @default(VIEWER)
+  accessMode ShareAccessMode @default(INSTANT)
   expiresAt  DateTime?
   revokedAt  DateTime?
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 
   room           Room                 @relation(fields: [roomId], references: [id], onDelete: Cascade)
   accessRequests BoardAccessRequest[]
@@ -100,29 +118,28 @@ model BoardAccessRequest {
 }
 
 model BoardGuestAccess {
-  id                   String          @id @default(cuid())
-  roomId               String
-  credentialHash       String          @unique
-  participantId        String
-  participantName      String
-  permission           SharePermission
+  id                    String          @id @default(cuid())
+  roomId                String
+  credentialHash        String          @unique
+  participantId         String
+  participantName       String
+  permission            SharePermission
   sourceShareSettingsId String?
-  sourceInviteId       String?
-  sourceRequestId      String?         @unique
-  expiresAt            DateTime?
-  revokedAt            DateTime?
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
+  sourceInviteId        String?
+  sourceRequestId       String?         @unique
+  expiresAt             DateTime?
+  revokedAt             DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
 
-  room          Room                @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  room          Room                 @relation(fields: [roomId], references: [id], onDelete: Cascade)
   sourceSettings BoardShareSettings? @relation(fields: [sourceShareSettingsId], references: [id], onDelete: SetNull)
-  sourceInvite  BoardInvite?         @relation(fields: [sourceInviteId], references: [id], onDelete: SetNull)
-  sourceRequest BoardAccessRequest?  @relation(fields: [sourceRequestId], references: [id], onDelete: SetNull)
+  sourceInvite   BoardInvite?         @relation(fields: [sourceInviteId], references: [id], onDelete: SetNull)
+  sourceRequest  BoardAccessRequest?  @relation(fields: [sourceRequestId], references: [id], onDelete: SetNull)
 
   @@index([roomId, revokedAt, expiresAt])
   @@index([participantId, roomId])
 }
-
 
 model User {
   id           String   @id @default(cuid())
@@ -132,25 +149,123 @@ model User {
   role         UserRole @default(USER)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-
-  sessions UserSession[]
-  adminAuditLogs AdminAuditLog[]
   status       UserStatus @default(ACTIVE)
+
+  sessions             UserSession[]
+  adminAuditLogs       AdminAuditLog[]
+  organizationMembership OrganizationMembership?
+  authoredAnnouncements DepartmentAnnouncement[]
+  authoredResources     DepartmentResource[]
 }
 
 model UserSession {
-  id        String    @id @default(cuid())
-  userId    String
-  tokenHash String    @unique
-  expiresAt DateTime
-  revokedAt DateTime?
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
   lastSeenAt DateTime?
-  createdAt DateTime  @default(now())
+  createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, revokedAt, expiresAt])
   @@index([expiresAt])
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships OrganizationMembership[]
+  departments Department[]
+}
+
+model OrganizationMembership {
+  id             String           @id @default(cuid())
+  organizationId String
+  userId         String           @unique
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departments  DepartmentMembership[]
+
+  @@index([organizationId, status])
+}
+
+model Department {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  slug           String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  memberships  DepartmentMembership[]
+
+  announcements DepartmentAnnouncement[]
+  resources     DepartmentResource[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model DepartmentMembership {
+  id                       String           @id @default(cuid())
+  organizationMembershipId String
+  departmentId             String
+  role                     DepartmentRole   @default(MEMBER)
+  status                   MembershipStatus @default(ACTIVE)
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+
+  organizationMembership OrganizationMembership @relation(fields: [organizationMembershipId], references: [id], onDelete: Cascade)
+  department             Department             @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationMembershipId, departmentId])
+  @@index([departmentId, status, role])
+  @@index([organizationMembershipId, status])
+}
+
+model DepartmentAnnouncement {
+  id           String   @id @default(cuid())
+  departmentId String
+  createdById  String?
+  title        String
+  content      String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  createdBy  User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([departmentId, createdAt])
+  @@index([createdById])
+}
+
+model DepartmentResource {
+  id          String                @id @default(cuid())
+  departmentId String
+  createdById String?
+  title       String
+  description String?
+  url         String
+  type        DepartmentResourceType @default(LINK)
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  createdBy  User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([departmentId, createdAt])
+  @@index([createdById])
 }
 
 enum AdminAuditTargetType {

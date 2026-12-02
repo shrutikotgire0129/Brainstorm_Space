@@ -7,7 +7,9 @@
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc",
     "start": "node dist/server.js",
-    "grant-admin-role": "tsx scripts/grant-admin-role.ts"
+    "grant-admin-role": "tsx scripts/grant-admin-role.ts",
+    "seed:management": "tsx scripts/seed-management.ts",
+    "test:management": "tsx --test tests/management-access.test.ts tests/management-auth.test.ts tests/management-content.test.ts"
   },
   "keywords": [],
   "author": "",

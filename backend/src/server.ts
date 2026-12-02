@@ -11,6 +11,7 @@ import authRoutes from "./routes/auth.routes";
 import helmet from "helmet";
 import type { ErrorRequestHandler } from "express";
 import adminRoutes from "./routes/admin.routes";
+import managementRoutes from "./routes/management.routes";
 
 dotenv.config();
 
@@ -70,6 +71,9 @@ app.use("/api/auth", authRoutes);
 
 // Administrator routes
 app.use("/api/admin", adminRoutes);
+
+// Internal management routes
+app.use("/api/management", managementRoutes);
 
 // Room routes
 app.use("/api/rooms", roomRoutes);
