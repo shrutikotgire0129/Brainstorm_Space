@@ -4252,3 +4252,25 @@ a {
     font-size: 9px;
   }
 }
+
+/* Phase 21: Operations department identity */
+.management-workspace-operations .management-workspace-hero {
+  border-color: #e2e8df;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(116, 139, 105, 0.11), transparent 35%),
+    linear-gradient(115deg, #f3f6f0 0%, #ffffff 75%);
+}
+
+.management-workspace-operations .management-workspace-icon {
+  border-color: #dce5d7;
+  background: #ffffff;
+  color: #718568;
+}
+
+.management-workspace-operations .management-workspace-hero .management-eyebrow {
+  color: #718568;
+}
+
+.management-workspace-operations .management-eyebrow-dot {
+  background: #829779;
+}

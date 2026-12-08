@@ -82,7 +82,7 @@ type FormValues = {
 const descriptions: Record<string, string> = {
   technology:
     "Technology, engineering, infrastructure, and product development.",
-  operations: "Operational processes, coordination, and execution.",
+  operations: "Coordination, process management, and cross-functional execution that keep the organization running smoothly.",
   people: "People operations, team development, and organizational culture.",
   design: "Design direction, user experience, and visual systems.",
   marketing: "Brand strategy, communications, and marketing initiatives.",
@@ -426,7 +426,9 @@ function DepartmentWorkspaceContent() {
     .slice(0, 5);
 
   return (
-    <main className="management-page management-workspace-page">
+    <main
+      className={`management-page management-workspace-page${department.slug === "operations" ? " management-workspace-operations" : ""}`}
+    >
       <header className="management-header">
         <Link href="/" className="management-brand">
           <span className="management-brand-mark">B</span>
