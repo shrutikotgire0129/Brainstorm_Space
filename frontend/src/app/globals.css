@@ -4127,3 +4127,128 @@ a {
     animation: none;
   }
 }
+
+/* Phase 20: Technology department dashboard refinement */
+
+.management-workspace-stats small {
+  color: #898292;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.management-activity-list {
+  display: grid;
+  gap: 10px;
+}
+
+.management-activity-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 18px;
+  border: 1px solid #ece8f0;
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.management-activity-marker {
+  display: flex;
+  width: 38px;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e7def6;
+  border-radius: 11px;
+  background: #f5f0fc;
+  color: #7955c8;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.management-activity-content {
+  min-width: 0;
+}
+
+.management-activity-category {
+  color: #7955c8;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.9px;
+}
+
+.management-activity-content p {
+  margin: 5px 0 3px;
+  color: #706a7b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.management-activity-content p strong {
+  color: #302a3b;
+  font-weight: 700;
+}
+
+.management-activity-title {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #302a3b;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+
+.management-activity-date {
+  color: #898292;
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .management-workspace-stats small {
+    font-size: 10px;
+  }
+
+  .management-activity-item {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .management-activity-date {
+    grid-column: 2;
+    margin-top: -5px;
+    text-align: left;
+  }
+}
+
+@media (max-width: 480px) {
+  .management-workspace-stats small {
+    font-size: 9px;
+  }
+
+  .management-activity-item {
+    gap: 10px;
+    padding: 14px 12px;
+    border-radius: 11px;
+  }
+
+  .management-activity-marker {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .management-activity-content p {
+    font-size: 11px;
+  }
+
+  .management-activity-title {
+    font-size: 12px;
+  }
+
+  .management-activity-date {
+    font-size: 9px;
+  }
+}

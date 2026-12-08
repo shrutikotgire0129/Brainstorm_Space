@@ -50,6 +50,16 @@ type Resource = {
   createdBy: { id: string; name: string };
 };
 
+type ActivityItem = {
+  id: string;
+  category: "announcement" | "resource";
+  action: "published" | "added" | "updated";
+  title: string;
+  actor: string;
+  occurredAt: string;
+  sortTime: number;
+};
+
 type ApiResult<T> = {
   success?: boolean;
   message?: string;
@@ -380,6 +390,41 @@ function DepartmentWorkspaceContent() {
     descriptions[department.slug] ??
     `The ${department.name} department workspace.`;
 
+  const recentActivity: ActivityItem[] = [
+    ...announcements.map((item): ActivityItem => {
+      const wasUpdated = item.updatedAt !== item.createdAt;
+      const occurredAt = wasUpdated ? item.updatedAt : item.createdAt;
+      const parsedTime = Date.parse(occurredAt);
+
+      return {
+        id: `announcement-${item.id}`,
+        category: "announcement",
+        action: wasUpdated ? "updated" : "published",
+        title: item.title,
+        actor: item.createdBy.name,
+        occurredAt,
+        sortTime: Number.isFinite(parsedTime) ? parsedTime : 0,
+      };
+    }),
+    ...resources.map((item): ActivityItem => {
+      const wasUpdated = item.updatedAt !== item.createdAt;
+      const occurredAt = wasUpdated ? item.updatedAt : item.createdAt;
+      const parsedTime = Date.parse(occurredAt);
+
+      return {
+        id: `resource-${item.id}`,
+        category: "resource",
+        action: wasUpdated ? "updated" : "added",
+        title: item.title,
+        actor: item.createdBy.name,
+        occurredAt,
+        sortTime: Number.isFinite(parsedTime) ? parsedTime : 0,
+      };
+    }),
+  ]
+    .sort((a, b) => b.sortTime - a.sortTime)
+    .slice(0, 5);
+
   return (
     <main className="management-page management-workspace-page">
       <header className="management-header">
@@ -437,15 +482,94 @@ function DepartmentWorkspaceContent() {
           <div>
             <span>TEAM MEMBERS</span>
             <strong>{department.memberCount}</strong>
+            <small>Active department members</small>
           </div>
           <div>
             <span>ANNOUNCEMENTS</span>
             <strong>{announcements.length}</strong>
+            <small>Updates shared with the team</small>
           </div>
           <div>
             <span>RESOURCES</span>
             <strong>{resources.length}</strong>
+            <small>Resources available to members</small>
           </div>
+        </section>
+
+        <section className="management-workspace-section management-activity-section">
+          <div className="management-workspace-section-heading">
+            <div>
+              <span className="management-eyebrow">LATEST CHANGES</span>
+              <h2>Recent activity</h2>
+              <p>Recently published or updated department content.</p>
+            </div>
+            <span className="management-count">
+              {recentActivity.length}{" "}
+              {recentActivity.length === 1 ? "event" : "events"}
+            </span>
+          </div>
+
+          {recentActivity.length > 0 ? (
+            <div className="management-activity-list">
+              {recentActivity.map((item) => (
+                <article className="management-activity-item" key={item.id}>
+                  <div
+                    className="management-activity-marker"
+                    aria-hidden="true"
+                  >
+                    {item.category === "announcement" ? "A" : "R"}
+                  </div>
+
+                  <div className="management-activity-content">
+                    <span className="management-activity-category">
+                      {item.category === "announcement"
+                        ? "ANNOUNCEMENT"
+                        : "RESOURCE"}
+                    </span>
+                    <p>
+                      {item.action === "updated" ? (
+                        <>
+                          This{" "}
+                          {item.category === "announcement"
+                            ? "announcement"
+                            : "resource"}{" "}
+                          was updated. Originally{" "}
+                          {item.category === "announcement"
+                            ? "published"
+                            : "added"}{" "}
+                          by <strong>{item.actor}</strong>.
+                        </>
+                      ) : (
+                        <>
+                          <strong>{item.actor}</strong> {item.action}{" "}
+                          {item.category === "announcement"
+                            ? "an announcement"
+                            : "a resource"}
+                        </>
+                      )}
+                    </p>
+                    <strong className="management-activity-title">
+                      {item.title}
+                    </strong>
+                  </div>
+
+                  <time
+                    className="management-activity-date"
+                    dateTime={item.occurredAt}
+                  >
+                    {formatDate(item.occurredAt)}
+                  </time>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="management-empty-state">
+              <h3>No recent activity</h3>
+              <p>
+                Published announcements and shared resources will appear here.
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="management-workspace-section">
