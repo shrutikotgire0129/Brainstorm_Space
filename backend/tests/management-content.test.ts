@@ -34,6 +34,13 @@ let otherAnnouncementId: string;
 let resourceId: string;
 let otherResourceId: string;
 
+let designDepartmentId: string;
+let designHeadUserId: string;
+let designOrganizationMembershipId: string;
+let designResourceId: string;
+let designMemberDepartmentMembershipId: string;
+let designReviewId: string;
+
 async function createTestUser() {
   const user = await prisma.user.create({
     data: {
@@ -124,6 +131,22 @@ before(async () => {
     );
   }
 
+  const designDepartment = await prisma.department.findFirst({
+    where: {
+      organizationId: organization.id,
+      slug: "design",
+    },
+    select: { id: true },
+  });
+
+  if (!designDepartment) {
+    throw new Error(
+      "Design department is missing. Run the local management seed first.",
+    );
+  }
+
+  designDepartmentId = designDepartment.id;
+
   departmentSlug = `management-content-${suffix}`;
   otherDepartmentSlug = `management-content-other-${suffix}`;
 
@@ -154,6 +177,7 @@ before(async () => {
   headUserId = await createTestUser();
   memberUserId = await createTestUser();
   otherHeadUserId = await createTestUser();
+  designHeadUserId = await createTestUser();
 
   const memberships = await Promise.all([
     prisma.organizationMembership.create({
@@ -177,7 +201,16 @@ before(async () => {
       },
       select: { id: true },
     }),
+    prisma.organizationMembership.create({
+      data: {
+        organizationId: organization.id,
+        userId: designHeadUserId,
+      },
+      select: { id: true },
+    }),
   ]);
+
+  designOrganizationMembershipId = memberships[3].id;
 
   await prisma.departmentMembership.createMany({
     data: [
@@ -196,8 +229,24 @@ before(async () => {
         departmentId: otherDepartmentId,
         role: "HEAD",
       },
+      {
+        organizationMembershipId: designOrganizationMembershipId,
+        departmentId: designDepartmentId,
+        role: "HEAD",
+      },
     ],
   });
+
+  const designMemberMembership = await prisma.departmentMembership.create({
+    data: {
+      organizationMembershipId: memberships[1].id,
+      departmentId: designDepartmentId,
+      role: "MEMBER",
+    },
+    select: { id: true },
+  });
+
+  designMemberDepartmentMembershipId = designMemberMembership.id;
 
   const app = express();
   app.use(express.json());
@@ -225,6 +274,46 @@ after(async () => {
         if (error) reject(error);
         else resolve();
       });
+    });
+  }
+
+  if (designResourceId && designDepartmentId) {
+    await prisma.departmentResource.deleteMany({
+      where: {
+        id: designResourceId,
+        departmentId: designDepartmentId,
+      },
+    });
+  }
+
+  if (designOrganizationMembershipId) {
+    await prisma.departmentMembership.deleteMany({
+      where: {
+        organizationMembershipId: designOrganizationMembershipId,
+      },
+    });
+
+    await prisma.organizationMembership.deleteMany({
+      where: {
+        id: designOrganizationMembershipId,
+      },
+    });
+  }
+
+  if (designReviewId && designDepartmentId) {
+    await prisma.departmentDesignReview.deleteMany({
+      where: {
+        id: designReviewId,
+        departmentId: designDepartmentId,
+      },
+    });
+  }
+
+  if (designMemberDepartmentMembershipId) {
+    await prisma.departmentMembership.deleteMany({
+      where: {
+        id: designMemberDepartmentMembershipId,
+      },
     });
   }
 
@@ -418,6 +507,89 @@ describe("Department announcements API", () => {
 });
 
 describe("Department resources API", () => {
+  it("allows a Design HEAD to create a categorized resource", async () => {
+    const response = await requestManagement(
+      "/departments/design/resources",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Primary logo",
+        description: "Approved logo asset reference.",
+        url: "https://example.com/brand/logo",
+        type: "LINK",
+        category: "LOGO",
+      },
+    );
+
+    assert.equal(response.status, 201);
+
+    const body = await response.json();
+
+    assert.equal(body.success, true);
+    assert.equal(body.data.category, "LOGO");
+
+    designResourceId = body.data.id;
+  });
+
+  it("allows a Design HEAD to update a resource category", async () => {
+    const response = await requestManagement(
+      `/departments/design/resources/${designResourceId}`,
+      designHeadUserId,
+      "PATCH",
+      {
+        category: "REFERENCE",
+      },
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.data.category, "REFERENCE");
+  });
+
+  it("rejects removing a Design resource category", async () => {
+    const response = await requestManagement(
+      `/departments/design/resources/${designResourceId}`,
+      designHeadUserId,
+      "PATCH",
+      {
+        category: null,
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("requires a category when creating a Design resource", async () => {
+    const response = await requestManagement(
+      "/departments/design/resources",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Uncategorized asset",
+        url: "https://example.com/brand/asset",
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("rejects unsupported resource categories", async () => {
+    const response = await requestManagement(
+      "/departments/design/resources",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Invalid category",
+        url: "https://example.com/invalid-category",
+        category: "VIDEO",
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
   it("allows a department HEAD to create a resource", async () => {
     const response = await requestManagement(
       `/departments/${departmentSlug}/resources`,
@@ -470,6 +642,34 @@ describe("Department resources API", () => {
     );
 
     assert.equal(response.status, 403);
+  });
+
+  it("rejects Design categories when creating resources in another department", async () => {
+    const response = await requestManagement(
+      `/departments/${departmentSlug}/resources`,
+      headUserId,
+      "POST",
+      {
+        title: "Invalid categorized resource",
+        url: "https://example.com/invalid",
+        category: "LOGO",
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("rejects Design categories when updating resources in another department", async () => {
+    const response = await requestManagement(
+      `/departments/${departmentSlug}/resources/${resourceId}`,
+      headUserId,
+      "PATCH",
+      {
+        category: "COLOR_PALETTE",
+      },
+    );
+
+    assert.equal(response.status, 400);
   });
 
   it("rejects non-HTTP resource URLs", async () => {
@@ -604,5 +804,253 @@ describe("Department resources API", () => {
     );
 
     assert.equal(response.status, 200);
+  });
+});
+
+describe("Department Design reviews API", () => {
+  it("allows Design HEAD to read design reviews", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      designHeadUserId,
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.success, true);
+    assert.ok(Array.isArray(body.data));
+  });
+
+  it("allows Design MEMBER to read design reviews", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      memberUserId,
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.success, true);
+    assert.ok(Array.isArray(body.data));
+  });
+
+  it("allows Design HEAD to create a draft review", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Homepage usability review",
+        designUrl: "https://example.com/design/homepage",
+        findings: "Navigation labels need improved clarity.",
+        recommendations: "Use consistent and descriptive navigation labels.",
+      },
+    );
+
+    assert.equal(response.status, 201);
+
+    const body = await response.json();
+
+    assert.equal(body.success, true);
+    assert.equal(body.data.title, "Homepage usability review");
+    assert.equal(body.data.status, "DRAFT");
+    assert.equal(body.data.createdBy.id, designHeadUserId);
+    assert.equal(body.data.reviewedAt, null);
+
+    designReviewId = body.data.id;
+  });
+
+  it("denies Design MEMBER permission to create reviews", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      memberUserId,
+      "POST",
+      {
+        title: "Unauthorized review",
+        designUrl: "https://example.com/design/unauthorized",
+      },
+    );
+
+    assert.equal(response.status, 403);
+  });
+
+  it("denies non-Design department members access to design reviews", async () => {
+    const response = await requestManagement(
+      `/departments/${otherDepartmentSlug}/design-reviews`,
+      otherHeadUserId,
+    );
+
+    assert.equal(response.status, 403);
+  });
+
+  it("rejects non-HTTP design URLs", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Invalid URL review",
+        designUrl: "ftp://example.com/design",
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("rejects design URLs containing embedded credentials", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Credential URL review",
+        designUrl: "https://user:password@example.com/design",
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("requires findings and recommendations to complete a review", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews",
+      designHeadUserId,
+      "POST",
+      {
+        title: "Incomplete completed review",
+        designUrl: "https://example.com/design/incomplete",
+        status: "COMPLETED",
+      },
+    );
+
+    assert.equal(response.status, 400);
+  });
+
+  it("sets reviewedAt when a review transitions to COMPLETED", async () => {
+    const response = await requestManagement(
+      `/departments/design/design-reviews/${designReviewId}`,
+      designHeadUserId,
+      "PATCH",
+      {
+        status: "COMPLETED",
+        findings: "The layout has inconsistent spacing.",
+        recommendations: "Apply a consistent spacing scale.",
+      },
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.data.status, "COMPLETED");
+    assert.ok(body.data.reviewedAt);
+
+    const reviewedAt = new Date(body.data.reviewedAt);
+
+    assert.ok(!Number.isNaN(reviewedAt.getTime()));
+  });
+
+  it("preserves reviewedAt when editing an already completed review", async () => {
+    const beforeResponse = await requestManagement(
+      "/departments/design/design-reviews",
+      designHeadUserId,
+    );
+
+    assert.equal(beforeResponse.status, 200);
+
+    const beforeBody = await beforeResponse.json();
+    const originalReviewedAt = beforeBody.data.find(
+      (review: { id: string }) => review.id === designReviewId,
+    )?.reviewedAt;
+
+    assert.ok(originalReviewedAt);
+
+    const response = await requestManagement(
+      `/departments/design/design-reviews/${designReviewId}`,
+      designHeadUserId,
+      "PATCH",
+      {
+        title: "Updated homepage usability review",
+      },
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.data.title, "Updated homepage usability review");
+    assert.equal(
+      new Date(body.data.reviewedAt).getTime(),
+      new Date(originalReviewedAt).getTime(),
+    );
+  });
+
+  it("clears reviewedAt when reopening a completed review", async () => {
+    const response = await requestManagement(
+      `/departments/design/design-reviews/${designReviewId}`,
+      designHeadUserId,
+      "PATCH",
+      {
+        status: "IN_REVIEW",
+      },
+    );
+
+    assert.equal(response.status, 200);
+
+    const body = await response.json();
+
+    assert.equal(body.data.status, "IN_REVIEW");
+    assert.equal(body.data.reviewedAt, null);
+  });
+
+  it("denies Design MEMBER permission to update reviews", async () => {
+    const response = await requestManagement(
+      `/departments/design/design-reviews/${designReviewId}`,
+      memberUserId,
+      "PATCH",
+      {
+        title: "Unauthorized review update",
+      },
+    );
+
+    assert.equal(response.status, 403);
+  });
+
+  it("returns 404 when a review ID does not exist", async () => {
+    const response = await requestManagement(
+      "/departments/design/design-reviews/nonexistent-review-id",
+      designHeadUserId,
+      "PATCH",
+      {
+        title: "Missing review",
+      },
+    );
+
+    assert.equal(response.status, 404);
+  });
+
+  it("allows Design HEAD to delete a review", async () => {
+    const response = await requestManagement(
+      `/departments/design/design-reviews/${designReviewId}`,
+      designHeadUserId,
+      "DELETE",
+    );
+
+    assert.equal(response.status, 200);
+
+    const missingResponse = await requestManagement(
+      `/departments/design/design-reviews/${designReviewId}`,
+      designHeadUserId,
+      "PATCH",
+      {
+        title: "Should not exist",
+      },
+    );
+
+    assert.equal(missingResponse.status, 404);
+
+    designReviewId = "";
   });
 });

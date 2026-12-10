@@ -4274,3 +4274,1292 @@ a {
 .management-workspace-operations .management-eyebrow-dot {
   background: #829779;
 }
+
+/* Phase 22.2: Design department dashboard identity */
+
+.management-workspace-design .management-workspace-hero {
+  border-color: #f0dce0;
+  background:
+    radial-gradient(
+      circle at 90% 10%,
+      rgba(190, 111, 128, 0.12),
+      transparent 35%
+    ),
+    linear-gradient(115deg, #fbf0f2 0%, #ffffff 75%);
+}
+
+.management-workspace-design .management-workspace-icon {
+  border-color: #efd9df;
+  background: #ffffff;
+  color: #b56d80;
+}
+
+.management-workspace-design .management-workspace-hero .management-eyebrow {
+  color: #a95f73;
+}
+
+.management-workspace-design .management-eyebrow-dot {
+  background: #bd7889;
+}
+
+/* Phase 22.3: Design asset library and brand guidelines */
+
+.management-workspace-design .management-resource-card-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.management-workspace-design .management-design-resource-category {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 5px 9px;
+  border: 1px solid #efd9df;
+  border-radius: 7px;
+  background: #fbf0f2;
+  color: #a95f73;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.management-workspace-design .management-design-guidelines {
+  margin-top: 30px;
+}
+
+.management-workspace-design .management-design-guidelines .management-empty-state {
+  border-color: #ead5dc;
+  background: #fffafb;
+}
+
+.management-workspace-design .management-design-guidelines .management-empty-state h3 {
+  color: #815363;
+}
+
+.management-workspace-design .management-design-guidelines .management-empty-state p {
+  max-width: 520px;
+}
+
+/* Phase 22.4: Design UI/UX review records */
+
+.management-workspace-design .management-design-review-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.management-workspace-design .management-design-review-stats article {
+  display: flex;
+  min-width: 0;
+  min-height: 88px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 16px 18px;
+  border: 1px solid #eadde2;
+  border-radius: 12px;
+  background: #fffafb;
+}
+
+.management-workspace-design .management-design-review-stats span {
+  color: #927783;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.8px;
+}
+
+.management-workspace-design .management-design-review-stats strong {
+  color: #70485a;
+  font-size: 25px;
+  font-weight: 780;
+  line-height: 1;
+}
+
+.management-workspace-design .management-design-review-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.management-workspace-design .management-design-review-card {
+  min-width: 0;
+  border-color: #eadde2;
+}
+
+.management-workspace-design .management-design-review-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.management-workspace-design .management-design-review-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border: 1px solid #e8dce2;
+  border-radius: 20px;
+  background: #faf5f7;
+  color: #79566a;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.management-workspace-design .management-design-review-status-in-review {
+  border-color: #ead8b7;
+  background: #fff9ed;
+  color: #8a6831;
+}
+
+.management-workspace-design .management-design-review-status-completed {
+  border-color: #cfe3d6;
+  background: #f1faf4;
+  color: #39734e;
+}
+
+.management-workspace-design .management-design-review-link {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 16px;
+  color: #98647a;
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.management-workspace-design .management-design-review-link:hover {
+  color: #75445b;
+  text-decoration: underline;
+}
+
+.management-workspace-design .management-design-review-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.management-workspace-design .management-design-review-details > div {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #f0e7eb;
+  border-radius: 10px;
+  background: #fffafb;
+}
+
+.management-workspace-design .management-design-review-details h4 {
+  margin: 0 0 7px;
+  color: #765264;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.management-workspace-design .management-design-review-details p {
+  margin: 0;
+  color: #77707a;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.management-workspace-design .management-design-review-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0e7eb;
+  color: #93828b;
+  font-size: 10px;
+}
+
+.management-design-review-dialog {
+  width: min(100%, 620px);
+}
+
+@media (max-width: 760px) {
+  .management-workspace-design .management-design-review-list {
+    grid-template-columns: 1fr;
+  }
+
+  .management-workspace-design .management-design-review-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .management-workspace-design .management-design-review-card-actions {
+    justify-content: flex-start;
+  }
+
+  .management-workspace-design .management-design-review-details {
+    grid-template-columns: 1fr;
+  }
+
+  .management-workspace-design .management-design-review-stats article {
+    min-height: 76px;
+    padding: 13px;
+  }
+
+  .management-workspace-design .management-design-review-stats strong {
+    font-size: 22px;
+  }
+}
+
+/* Phase 22.5: Marketing department dashboard identity */
+
+.management-workspace-marketing .management-workspace-hero {
+  border-color: #E6DDF5;
+  background:
+    radial-gradient(
+      circle at 90% 10%,
+      rgba(121, 85, 200, 0.13),
+      transparent 35%
+    ),
+    linear-gradient(115deg, #FAF8FD 0%, #ffffff 75%);
+}
+
+.management-workspace-marketing .management-workspace-icon {
+  border-color: #E6DDF5;
+  background: #ffffff;
+  color: #7955C8;
+}
+
+.management-workspace-marketing .management-workspace-hero .management-eyebrow {
+  color: #7955C8;
+}
+
+.management-workspace-marketing .management-eyebrow-dot {
+  background: #A88BDF;
+}
+
+/* Phase 22.6: Marketing operations dashboard */
+
+.management-workspace-marketing .marketing-dashboard {
+  display: grid;
+  gap: 22px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 28px;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-workspace-section {
+  min-width: 0;
+}
+
+.management-workspace-marketing .marketing-analytics-section {
+  padding: 24px;
+  border-color: #F1ECF9;
+  background:
+    radial-gradient(circle at 95% 0%, rgba(121, 85, 200, 0.09), transparent 34%),
+    #ffffff;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-workspace-section-heading {
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-workspace-section-heading h2 {
+  color: #352B45;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-workspace-section-heading p {
+  max-width: 650px;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-eyebrow {
+  color: #7955C8;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-primary-button {
+  margin-top: 0;
+  border-color: #7955C8;
+  background: #7955C8;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-primary-button:hover {
+  background: #6247AA;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-primary-button:disabled,
+.management-workspace-marketing .marketing-dashboard .management-secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.management-workspace-marketing .marketing-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 22px;
+}
+
+.management-workspace-marketing .marketing-metric-card {
+  display: flex;
+  min-width: 0;
+  min-height: 112px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #F1ECF9;
+  border-radius: 13px;
+  background: #FCFAFF;
+}
+
+.management-workspace-marketing .marketing-metric-card span {
+  color: #88799F;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.65px;
+  text-transform: uppercase;
+}
+
+.management-workspace-marketing .marketing-metric-card strong {
+  color: #6247AA;
+  font-size: 29px;
+  font-weight: 780;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-module-section {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.management-workspace-marketing .marketing-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.management-workspace-marketing .marketing-record-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  padding: 19px;
+  border: 1px solid #EEE8F7;
+  border-radius: 13px;
+  background: #ffffff;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.management-workspace-marketing .marketing-record-card:hover {
+  border-color: #D8C9EF;
+  box-shadow: 0 8px 24px rgba(78, 55, 119, 0.06);
+  transform: translateY(-1px);
+}
+
+.management-workspace-marketing .marketing-record-heading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.management-workspace-marketing .marketing-record-heading > div {
+  min-width: 0;
+}
+
+.management-workspace-marketing .marketing-record-kicker {
+  display: block;
+  margin-bottom: 7px;
+  color: #7955C8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-record-heading h3 {
+  margin: 0;
+  color: #403451;
+  font-size: 15px;
+  font-weight: 760;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-record-card > p {
+  margin: 0;
+  color: #81746c;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.management-workspace-marketing .marketing-record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f1eae5;
+  color: #8d8078;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.management-workspace-marketing .marketing-record-meta span {
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.management-workspace-marketing .marketing-record-actions button {
+  min-height: 32px;
+  margin: 0;
+  padding: 0 11px;
+  font-size: 10px;
+}
+
+.management-workspace-marketing .marketing-status {
+  display: inline-flex;
+  min-height: 25px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 9px;
+  border: 1px solid #E9E2F2;
+  border-radius: 20px;
+  background: #FAF8FD;
+  color: #6D6280;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.management-workspace-marketing .marketing-status.status-draft,
+.management-workspace-marketing .marketing-status.status-idea {
+  border-color: #e5dff0;
+  background: #f7f4fb;
+  color: #725c91;
+}
+
+.management-workspace-marketing .marketing-status.status-active,
+.management-workspace-marketing .marketing-status.status-published,
+.management-workspace-marketing .marketing-status.status-converted {
+  border-color: #cfe5d6;
+  background: #f0f9f2;
+  color: #39734e;
+}
+
+.management-workspace-marketing .marketing-status.status-paused,
+.management-workspace-marketing .marketing-status.status-in_review,
+.management-workspace-marketing .marketing-status.status-contacted {
+  border-color: #eadbb9;
+  background: #fff9ed;
+  color: #8a6831;
+}
+
+.management-workspace-marketing .marketing-status.status-completed,
+.management-workspace-marketing .marketing-status.status-qualified,
+.management-workspace-marketing .marketing-status.status-scheduled {
+  border-color: #d5e2ef;
+  background: #f2f7fc;
+  color: #496b91;
+}
+
+.management-workspace-marketing .marketing-status.status-new {
+  border-color: #d8e6ed;
+  background: #f2f8fb;
+  color: #4e7184;
+}
+
+.management-workspace-marketing .marketing-status.status-lost {
+  border-color: #efd6d3;
+  background: #fff4f2;
+  color: #a4544b;
+}
+
+.management-workspace-marketing .marketing-status-summary {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.management-workspace-marketing .marketing-status-summary article {
+  display: flex;
+  min-width: 0;
+  min-height: 78px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 14px;
+  border: 1px solid #EEE8F7;
+  border-radius: 11px;
+  background: #FCFAFF;
+}
+
+.management-workspace-marketing .marketing-status-summary article span {
+  color: #8b786c;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.35px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-status-summary article strong {
+  color: #6247AA;
+  font-size: 22px;
+  font-weight: 780;
+  line-height: 1;
+}
+
+.management-workspace-marketing .marketing-lead-summary {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.management-workspace-marketing .marketing-table-wrap {
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid #EEE8F7;
+  border-radius: 12px;
+  background: #ffffff;
+  scrollbar-width: thin;
+  scrollbar-color: #D8C9EF transparent;
+}
+
+.management-workspace-marketing .marketing-data-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.management-workspace-marketing .marketing-data-table th {
+  padding: 13px 15px;
+  border-bottom: 1px solid #EEE8F7;
+  background: #FCFAFF;
+  color: #8c7567;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.management-workspace-marketing .marketing-data-table td {
+  padding: 14px 15px;
+  border-bottom: 1px solid #f2ece7;
+  color: #71665f;
+  font-size: 11px;
+  line-height: 1.55;
+  vertical-align: middle;
+}
+
+.management-workspace-marketing .marketing-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.management-workspace-marketing .marketing-data-table tbody tr:hover {
+  background: #FCFAFF;
+}
+
+.management-workspace-marketing .marketing-data-table .marketing-table-primary {
+  color: #463A55;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-data-table .marketing-record-actions {
+  min-width: 135px;
+}
+
+.management-workspace-marketing .marketing-activity-list {
+  display: grid;
+  gap: 0;
+  border: 1px solid #EEE8F7;
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.management-workspace-marketing .marketing-activity-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 17px;
+  border-bottom: 1px solid #f1ebe6;
+}
+
+.management-workspace-marketing .marketing-activity-item:last-child {
+  border-bottom: 0;
+}
+
+.management-workspace-marketing .marketing-activity-type {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #f0ddce;
+  border-radius: 10px;
+  background: #FAF8FD;
+  color: #7955C8;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.management-workspace-marketing .marketing-activity-item > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.management-workspace-marketing .marketing-activity-item p {
+  margin: 0;
+  color: #504663;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.management-workspace-marketing .marketing-activity-item time {
+  flex-shrink: 0;
+  color: #95877e;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-notice-error {
+  margin-top: 16px;
+}
+
+.management-workspace-marketing .marketing-dialog {
+  border-color: #E6DDF5;
+}
+
+.management-workspace-marketing .marketing-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.management-workspace-marketing .marketing-form-full {
+  grid-column: 1 / -1;
+}
+
+.management-workspace-marketing .marketing-editor-title {
+  color: #6247AA;
+}
+
+.management-workspace-marketing .marketing-dialog .management-primary-button {
+  border-color: #7955C8;
+  background: #7955C8;
+}
+
+.management-workspace-marketing .marketing-dialog .management-primary-button:hover {
+  background: #6247AA;
+}
+
+.management-workspace-marketing .marketing-dialog .management-form-field input:focus,
+.management-workspace-marketing .marketing-dialog .management-form-field textarea:focus,
+.management-workspace-marketing .marketing-dialog .management-form-field select:focus {
+  border-color: #A88BDF;
+  outline: 3px solid rgba(121, 85, 200, 0.12);
+}
+
+.management-workspace-marketing .marketing-dialog .management-dialog-heading .management-eyebrow {
+  color: #7955C8;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-empty-state {
+  border-color: #EEE8F7;
+  background: #FCFAFF;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-empty-state h3 {
+  color: #6247AA;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-danger-button {
+  border-color: #efd6d3;
+  background: #fff4f2;
+  color: #a4544b;
+}
+
+.management-workspace-marketing .marketing-dashboard .management-danger-button:hover {
+  border-color: #e4b9b4;
+  background: #fce9e6;
+}
+
+@media (max-width: 900px) {
+  .management-workspace-marketing .marketing-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .management-workspace-marketing .marketing-status-summary,
+  .management-workspace-marketing .marketing-lead-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .management-workspace-marketing .marketing-dashboard {
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .management-workspace-marketing .marketing-analytics-section {
+    padding: 17px;
+  }
+
+  .management-workspace-marketing .marketing-metric-grid {
+    gap: 9px;
+    margin-top: 17px;
+  }
+
+  .management-workspace-marketing .marketing-metric-card {
+    min-height: 94px;
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .management-workspace-marketing .marketing-metric-card span {
+    font-size: 8px;
+  }
+
+  .management-workspace-marketing .marketing-metric-card strong {
+    font-size: 24px;
+  }
+
+  .management-workspace-marketing .marketing-record-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .management-workspace-marketing .marketing-status-summary,
+  .management-workspace-marketing .marketing-lead-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .management-workspace-marketing .marketing-module-section {
+    gap: 14px;
+  }
+
+  .management-workspace-marketing .marketing-dashboard .management-workspace-section-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .management-workspace-marketing .marketing-dashboard .management-workspace-section-heading > .management-primary-button,
+  .management-workspace-marketing .marketing-dashboard .management-workspace-section-heading > .management-secondary-button {
+    align-self: flex-start;
+  }
+
+  .management-workspace-marketing .marketing-activity-item {
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px;
+  }
+
+  .management-workspace-marketing .marketing-activity-item time {
+    max-width: 92px;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .management-workspace-marketing .marketing-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .management-workspace-marketing .marketing-form-full {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .management-workspace-marketing .marketing-metric-card {
+    padding: 11px;
+  }
+
+  .management-workspace-marketing .marketing-metric-card strong {
+    font-size: 21px;
+  }
+
+  .management-workspace-marketing .marketing-status-summary article {
+    padding: 11px;
+  }
+}
+
+/* Phase 22.6: Marketing refresh button */
+.management-marketing-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 20px;
+  margin: 0 0 0 16px;
+  border: 1px solid #7955c8;
+  border-radius: 10px;
+  background: #7955c8;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.management-marketing-refresh-button:hover:not(:disabled) {
+  background: #6247aa;
+  border-color: #6247aa;
+  box-shadow: 0 3px 8px rgba(98, 71, 170, 0.2);
+}
+
+.management-marketing-refresh-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.management-marketing-refresh-button:focus-visible {
+  outline: 3px solid rgba(121, 85, 200, 0.25);
+  outline-offset: 3px;
+}
+
+.management-marketing-refresh-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+/* =========================================================
+   PHASE 22.7 — PEOPLE DASHBOARD
+   ========================================================= */
+
+.management-workspace-people .people-dashboard {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+.management-workspace-people .people-overview-section,
+.management-workspace-people .people-distribution-section,
+.management-workspace-people .people-directory-section {
+  min-width: 0;
+}
+
+.management-workspace-people .people-refresh-button,
+.management-workspace-people .people-retry-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid rgba(121, 85, 200, 0.24);
+  border-radius: 10px;
+  background: rgba(121, 85, 200, 0.08);
+  color: #7955c8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.management-workspace-people .people-refresh-button:hover,
+.management-workspace-people .people-retry-button:hover {
+  border-color: #7955c8;
+  background: rgba(121, 85, 200, 0.14);
+}
+
+.management-workspace-people .people-refresh-button:disabled,
+.management-workspace-people .people-retry-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.management-workspace-people .people-access-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(121, 85, 200, 0.18);
+  border-radius: 12px;
+  background: rgba(121, 85, 200, 0.055);
+  color: var(--management-text-secondary, #77717f);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.management-workspace-people .people-access-note-mark {
+  display: grid;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(121, 85, 200, 0.13);
+  color: #7955c8;
+  font-weight: 750;
+}
+
+.management-workspace-people .people-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.management-workspace-people .people-metric-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+  padding: 19px;
+  border: 1px solid var(--management-border, rgba(120, 110, 135, 0.16));
+  border-radius: 14px;
+  background: var(--management-card, rgba(255, 255, 255, 0.72));
+}
+
+.management-workspace-people .people-metric-card > * {
+  min-width: 0;
+}
+
+.management-workspace-people .people-metric-positive {
+  border-color: rgba(46, 150, 105, 0.2);
+}
+
+.management-workspace-people .people-metric-muted {
+  border-color: rgba(130, 130, 145, 0.2);
+}
+
+.management-workspace-people .people-metric-warning {
+  border-color: rgba(205, 145, 55, 0.25);
+}
+
+.management-workspace-people .people-distribution-section,
+.management-workspace-people .people-directory-section {
+  display: grid;
+  gap: 16px;
+}
+
+.management-workspace-people .people-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--management-border, rgba(120, 110, 135, 0.16));
+  border-radius: 12px;
+}
+
+.management-workspace-people .people-data-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.management-workspace-people .people-data-table th,
+.management-workspace-people .people-data-table td {
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--management-border, rgba(120, 110, 135, 0.12));
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.management-workspace-people .people-data-table th {
+  background: rgba(121, 85, 200, 0.055);
+  color: var(--management-text-secondary, #77717f);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.management-workspace-people .people-data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.management-workspace-people .people-table-primary {
+  color: var(--management-text, inherit);
+  font-weight: 700;
+}
+
+.management-workspace-people .people-search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--management-border, rgba(120, 110, 135, 0.2));
+  border-radius: 11px;
+  background: var(--management-card, rgba(255, 255, 255, 0.72));
+}
+
+.management-workspace-people .people-search-field:focus-within {
+  border-color: #7955c8;
+  box-shadow: 0 0 0 3px rgba(121, 85, 200, 0.1);
+}
+
+.management-workspace-people .people-search-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--management-text-secondary, #77717f);
+}
+
+.management-workspace-people .people-search-field input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+.management-workspace-people .people-search-field input::placeholder {
+  color: var(--management-text-secondary, #99939f);
+}
+
+.management-workspace-people .people-directory-list {
+  display: grid;
+  gap: 12px;
+}
+
+.management-workspace-people .people-directory-card {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(150px, 0.8fr) minmax(180px, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--management-border, rgba(120, 110, 135, 0.16));
+  border-radius: 13px;
+  background: var(--management-card, rgba(255, 255, 255, 0.72));
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.management-workspace-people .people-directory-card:hover {
+  border-color: rgba(121, 85, 200, 0.35);
+  transform: translateY(-1px);
+}
+
+.management-workspace-people .people-directory-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.management-workspace-people .people-avatar {
+  display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgba(121, 85, 200, 0.2);
+  border-radius: 13px;
+  background: rgba(121, 85, 200, 0.1);
+  color: #7955c8;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.management-workspace-people .people-directory-identity {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.management-workspace-people .people-directory-identity strong {
+  overflow: hidden;
+  color: var(--management-text, inherit);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.management-workspace-people .people-directory-identity span {
+  overflow-wrap: anywhere;
+  color: var(--management-text-secondary, #77717f);
+  font-size: 12px;
+}
+
+.management-workspace-people .people-directory-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.management-workspace-people .people-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 25px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.management-workspace-people .people-status-active {
+  border-color: rgba(46, 150, 105, 0.2);
+  background: rgba(46, 150, 105, 0.09);
+  color: #25845d;
+}
+
+.management-workspace-people .people-status-inactive {
+  border-color: rgba(130, 130, 145, 0.2);
+  background: rgba(130, 130, 145, 0.09);
+  color: #777783;
+}
+
+.management-workspace-people .people-status-suspended {
+  border-color: rgba(205, 145, 55, 0.25);
+  background: rgba(205, 145, 55, 0.1);
+  color: #a66b1e;
+}
+
+.management-workspace-people .people-directory-departments {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.management-workspace-people .people-directory-label {
+  color: var(--management-text-secondary, #77717f);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+}
+
+.management-workspace-people .people-department-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.management-workspace-people .people-department-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid rgba(121, 85, 200, 0.17);
+  border-radius: 8px;
+  background: rgba(121, 85, 200, 0.065);
+  color: var(--management-text-secondary, #77717f);
+  line-height: 1.4;
+}
+
+.management-workspace-people .people-department-name {
+  color: var(--management-text-primary, #292431);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.management-workspace-people .people-department-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(121, 85, 200, 0.12);
+  color: #7955c8;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+
+.management-workspace-people .people-no-departments {
+  color: var(--management-text-secondary, #898390);
+  font-size: 12px;
+}
+
+.management-workspace-people .people-loading-state {
+  padding: 24px;
+  color: var(--management-text-secondary, #77717f);
+  font-size: 13px;
+  text-align: center;
+}
+
+.management-workspace-people .people-directory-footnote {
+  color: var(--management-text-secondary, #898390);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 1050px) {
+  .management-workspace-people .people-directory-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .management-workspace-people .people-directory-departments {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 700px) {
+  .management-workspace-people .people-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .management-workspace-people .people-metric-card {
+    padding: 14px;
+  }
+
+  .management-workspace-people .people-directory-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    padding: 14px;
+  }
+
+  .management-workspace-people .people-directory-departments {
+    grid-column: auto;
+  }
+
+  .management-workspace-people .people-search-field {
+    max-width: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .management-workspace-people .people-metric-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

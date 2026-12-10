@@ -6,6 +6,8 @@ import {
 import { requireAuthProxy } from "../middleware/auth-proxy";
 import { getDepartmentWorkspace } from "../services/management-department";
 import managementContentRoutes from "./management-content.routes";
+import managementMarketingRoutes from "./management-marketing.routes";
+import managementPeopleRoutes from "./management-people.routes";
 
 const router = Router();
 
@@ -14,6 +16,8 @@ const router = Router();
 router.use(requireAuthProxy);
 router.use(requireManagementSession);
 router.use("/departments/:departmentSlug", managementContentRoutes);
+router.use("/departments/:departmentSlug", managementMarketingRoutes);
+router.use("/departments/:departmentSlug", managementPeopleRoutes);
 
 router.get("/me", (req, res) => {
   const user = req.managementUser;

@@ -15,14 +15,28 @@ function jsonError(message: string, status: number) {
   return NextResponse.json({ success: false, message }, { status });
 }
 
-function isAllowedPath(path: string[]): boolean {
+function isAllowedPath(departmentSlug: string, path: string[]): boolean {
+  const collectionPaths = [
+    "announcements",
+    "resources",
+    "design-reviews",
+    "campaigns",
+    "content",
+    "leads",
+  ];
+
+  const singlePaths = [...collectionPaths, "analytics"];
+
   if (path.length === 1) {
-    return path[0] === "announcements" || path[0] === "resources";
+    return (
+      singlePaths.includes(path[0]) ||
+      (departmentSlug === "people" && path[0] === "people-overview")
+    );
   }
 
   if (path.length === 2) {
     return (
-      (path[0] === "announcements" || path[0] === "resources") &&
+      collectionPaths.includes(path[0]) &&
       /^[A-Za-z0-9_-]{1,128}$/.test(path[1])
     );
   }
@@ -53,8 +67,13 @@ async function proxyDepartmentRequest(
     return jsonError("Invalid department.", 400);
   }
 
-  if (!Array.isArray(path) || !isAllowedPath(path)) {
+  if (!Array.isArray(path) || !isAllowedPath(departmentSlug, path)) {
     return jsonError("Invalid management endpoint.", 400);
+  }
+
+  // The People overview is strictly read-only.
+  if (path[0] === "people-overview" && method !== "GET") {
+    return jsonError("Method not allowed.", 405);
   }
 
   const backendUrl = (

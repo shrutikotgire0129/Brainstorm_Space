@@ -169,7 +169,7 @@ export default function ManagementPage() {
       <AccessMessage
         eyebrow="ACCESS RESTRICTED"
         title="Management access is not enabled."
-        description={pageState.message}
+        description={pageState.message + " If you expected access, contact your organization administrator."}
         primaryLabel="Back to workspace"
         primaryHref="/"
       />

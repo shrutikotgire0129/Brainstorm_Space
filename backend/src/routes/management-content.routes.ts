@@ -47,6 +47,17 @@ const resourceCreateSchema = z
         },
       ),
     type: z.enum(["DOCUMENT", "LINK", "GUIDE", "OTHER"]).default("LINK"),
+    category: z
+      .enum([
+        "LOGO",
+        "TYPOGRAPHY",
+        "COLOR_PALETTE",
+        "ICON",
+        "TEMPLATE",
+        "REFERENCE",
+      ])
+      .nullable()
+      .optional(),
   })
   .strict();
 
@@ -55,6 +66,63 @@ const resourceUpdateSchema = resourceCreateSchema
   .refine((value) => Object.keys(value).length > 0, {
     message: "At least one field must be provided.",
   });
+
+const designReviewCreateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(160),
+    designUrl: z
+      .string()
+      .trim()
+      .url()
+      .max(2048)
+      .refine(
+        (value) => {
+          try {
+            const parsed = new URL(value);
+
+            return (
+              (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+              !parsed.username &&
+              !parsed.password
+            );
+          } catch {
+            return false;
+          }
+        },
+        {
+          message:
+            "Design URL must use HTTP or HTTPS without embedded credentials.",
+        },
+      ),
+    status: z.enum(["DRAFT", "IN_REVIEW", "COMPLETED"]).default("DRAFT"),
+    findings: z.string().trim().max(10000).optional(),
+    recommendations: z.string().trim().max(10000).optional(),
+  })
+  .strict();
+
+const designReviewUpdateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(160).optional(),
+    designUrl: designReviewCreateSchema.shape.designUrl.optional(),
+    status: z.enum(["DRAFT", "IN_REVIEW", "COMPLETED"]).optional(),
+    findings: z.string().trim().max(10000).optional(),
+    recommendations: z.string().trim().max(10000).optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one field must be provided.",
+  });
+
+const requireDesignDepartment: RequestHandler = (req, res, next) => {
+  if (req.managementDepartment?.departmentSlug !== "design") {
+    return res.status(403).json({
+      success: false,
+      message: "Design department access is required.",
+    });
+  }
+
+  return next();
+};
 
 const idSchema = z.string().trim().min(1).max(128);
 
@@ -323,6 +391,7 @@ router.get("/resources", async (req, res) => {
         description: true,
         url: true,
         type: true,
+        category: true,
         createdAt: true,
         updatedAt: true,
         createdBy: {
@@ -366,6 +435,20 @@ router.post("/resources", requireHead, async (req, res) => {
     );
   }
 
+  const isDesignDepartment =
+    req.managementDepartment?.departmentSlug === "design";
+
+  if (isDesignDepartment && !parsed.data.category) {
+    return validationError(res, "A category is required for Design resources.");
+  }
+
+  if (!isDesignDepartment && parsed.data.category != null) {
+    return validationError(
+      res,
+      "Resource categories are only available to the Design department.",
+    );
+  }
+
   try {
     const resource = await prisma.departmentResource.create({
       data: {
@@ -384,6 +467,7 @@ router.post("/resources", requireHead, async (req, res) => {
         createdBy: {
           select: { id: true, name: true },
         },
+        category: true,
       },
     });
 
@@ -424,6 +508,20 @@ router.patch("/resources/:resourceId", requireHead, async (req, res) => {
     );
   }
 
+  const isDesignDepartment =
+    req.managementDepartment?.departmentSlug === "design";
+
+  if (isDesignDepartment && parsedBody.data.category === null) {
+    return validationError(res, "Design resource categories cannot be empty.");
+  }
+
+  if (!isDesignDepartment && parsedBody.data.category != null) {
+    return validationError(
+      res,
+      "Resource categories are only available to the Design department.",
+    );
+  }
+
   try {
     const existing = await prisma.departmentResource.findFirst({
       where: {
@@ -454,6 +552,7 @@ router.patch("/resources/:resourceId", requireHead, async (req, res) => {
         createdBy: {
           select: { id: true, name: true },
         },
+        category: true,
       },
     });
 
@@ -514,5 +613,290 @@ router.delete("/resources/:resourceId", requireHead, async (req, res) => {
     });
   }
 });
+
+// DESIGN UI/UX REVIEWS
+
+router.get("/design-reviews", requireDesignDepartment, async (req, res) => {
+  const departmentId = getDepartmentId(req);
+
+  if (!departmentId) {
+    return res.status(403).json({
+      success: false,
+      message: "Department access is required.",
+    });
+  }
+
+  try {
+    const reviews = await prisma.departmentDesignReview.findMany({
+      where: { departmentId },
+      select: {
+        id: true,
+        title: true,
+        designUrl: true,
+        status: true,
+        findings: true,
+        recommendations: true,
+        reviewedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        createdBy: {
+          select: { id: true, name: true },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: reviews,
+    });
+  } catch (error) {
+    console.error("Design reviews retrieval error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to load design reviews.",
+    });
+  }
+});
+
+router.post(
+  "/design-reviews",
+  requireDesignDepartment,
+  requireHead,
+  async (req, res) => {
+    const departmentId = getDepartmentId(req);
+    const userId = getUserId(req);
+
+    if (!departmentId || !userId) {
+      return res.status(403).json({
+        success: false,
+        message: "Department access is required.",
+      });
+    }
+
+    const parsed = designReviewCreateSchema.safeParse(req.body);
+
+    if (!parsed.success) {
+      return validationError(
+        res,
+        parsed.error.issues[0]?.message ?? "Invalid design review.",
+      );
+    }
+
+    const findings = parsed.data.findings ?? "";
+    const recommendations = parsed.data.recommendations ?? "";
+
+    if (
+      parsed.data.status === "COMPLETED" &&
+      (!findings.trim() || !recommendations.trim())
+    ) {
+      return validationError(
+        res,
+        "Completed reviews require findings and recommendations.",
+      );
+    }
+
+    try {
+      const review = await prisma.departmentDesignReview.create({
+        data: {
+          title: parsed.data.title,
+          designUrl: parsed.data.designUrl,
+          status: parsed.data.status,
+          findings,
+          recommendations,
+          reviewedAt: parsed.data.status === "COMPLETED" ? new Date() : null,
+          departmentId,
+          createdById: userId,
+        },
+        select: {
+          id: true,
+          title: true,
+          designUrl: true,
+          status: true,
+          findings: true,
+          recommendations: true,
+          reviewedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          createdBy: {
+            select: { id: true, name: true },
+          },
+        },
+      });
+
+      return res.status(201).json({
+        success: true,
+        data: review,
+      });
+    } catch (error) {
+      console.error("Design review creation error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to create design review.",
+      });
+    }
+  },
+);
+
+router.patch(
+  "/design-reviews/:reviewId",
+  requireDesignDepartment,
+  requireHead,
+  async (req, res) => {
+    const departmentId = getDepartmentId(req);
+    const parsedId = idSchema.safeParse(req.params.reviewId);
+    const parsedBody = designReviewUpdateSchema.safeParse(req.body);
+
+    if (!departmentId) {
+      return res.status(403).json({
+        success: false,
+        message: "Department access is required.",
+      });
+    }
+
+    if (!parsedId.success) {
+      return validationError(res, "Invalid design review ID.");
+    }
+
+    if (!parsedBody.success) {
+      return validationError(
+        res,
+        parsedBody.error.issues[0]?.message ?? "Invalid design review.",
+      );
+    }
+
+    try {
+      const existing = await prisma.departmentDesignReview.findFirst({
+        where: {
+          id: parsedId.data,
+          departmentId,
+        },
+        select: {
+          id: true,
+          status: true,
+          findings: true,
+          recommendations: true,
+          reviewedAt: true,
+        },
+      });
+
+      if (!existing) {
+        return res.status(404).json({
+          success: false,
+          message: "Design review not found.",
+        });
+      }
+
+      const nextStatus = parsedBody.data.status ?? existing.status;
+      const nextFindings = parsedBody.data.findings ?? existing.findings;
+      const nextRecommendations =
+        parsedBody.data.recommendations ?? existing.recommendations;
+
+      if (
+        nextStatus === "COMPLETED" &&
+        (!nextFindings.trim() || !nextRecommendations.trim())
+      ) {
+        return validationError(
+          res,
+          "Completed reviews require findings and recommendations.",
+        );
+      }
+
+      let reviewedAt: Date | null = null;
+
+      if (nextStatus === "COMPLETED") {
+        reviewedAt =
+          existing.status === "COMPLETED" && existing.reviewedAt
+            ? existing.reviewedAt
+            : new Date();
+      }
+
+      const review = await prisma.departmentDesignReview.update({
+        where: { id: existing.id },
+        data: {
+          ...parsedBody.data,
+          reviewedAt,
+        },
+        select: {
+          id: true,
+          title: true,
+          designUrl: true,
+          status: true,
+          findings: true,
+          recommendations: true,
+          reviewedAt: true,
+          createdAt: true,
+          updatedAt: true,
+          createdBy: {
+            select: { id: true, name: true },
+          },
+        },
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: review,
+      });
+    } catch (error) {
+      console.error("Design review update error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to update design review.",
+      });
+    }
+  },
+);
+
+router.delete(
+  "/design-reviews/:reviewId",
+  requireDesignDepartment,
+  requireHead,
+  async (req, res) => {
+    const departmentId = getDepartmentId(req);
+    const parsedId = idSchema.safeParse(req.params.reviewId);
+
+    if (!departmentId) {
+      return res.status(403).json({
+        success: false,
+        message: "Department access is required.",
+      });
+    }
+
+    if (!parsedId.success) {
+      return validationError(res, "Invalid design review ID.");
+    }
+
+    try {
+      const result = await prisma.departmentDesignReview.deleteMany({
+        where: {
+          id: parsedId.data,
+          departmentId,
+        },
+      });
+
+      if (result.count === 0) {
+        return res.status(404).json({
+          success: false,
+          message: "Design review not found.",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Design review deleted.",
+      });
+    } catch (error) {
+      console.error("Design review deletion error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to delete design review.",
+      });
+    }
+  },
+);
 
 export default router;

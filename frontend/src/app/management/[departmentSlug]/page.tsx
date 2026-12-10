@@ -9,10 +9,29 @@ import {
   type FormEvent,
 } from "react";
 import { useParams } from "next/navigation";
+import MarketingDashboard from "./MarketingDashboard";
+import PeopleDashboard from "./PeopleDashboard";
 
 type Role = "HEAD" | "MEMBER";
 type ContentKind = "announcement" | "resource";
 type ResourceType = "DOCUMENT" | "LINK" | "GUIDE" | "OTHER";
+
+type ResourceCategory =
+  | "LOGO"
+  | "TYPOGRAPHY"
+  | "COLOR_PALETTE"
+  | "ICON"
+  | "TEMPLATE"
+  | "REFERENCE";
+
+const resourceCategoryLabels: Record<ResourceCategory, string> = {
+  LOGO: "Logo",
+  TYPOGRAPHY: "Typography",
+  COLOR_PALETTE: "Color palette",
+  ICON: "Icon",
+  TEMPLATE: "Template",
+  REFERENCE: "Reference",
+};
 
 type Member = {
   id: string;
@@ -45,9 +64,46 @@ type Resource = {
   description: string | null;
   url: string;
   type: ResourceType;
+  category: ResourceCategory | null;
   createdAt: string;
   updatedAt: string;
   createdBy: { id: string; name: string };
+};
+
+type DesignReviewStatus = "DRAFT" | "IN_REVIEW" | "COMPLETED";
+
+type DesignReview = {
+  id: string;
+  title: string;
+  designUrl: string;
+  status: DesignReviewStatus;
+  findings: string;
+  recommendations: string;
+  reviewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: { id: string; name: string } | null;
+};
+
+type DesignReviewFormValues = {
+  title: string;
+  designUrl: string;
+  status: DesignReviewStatus;
+  findings: string;
+  recommendations: string;
+};
+
+type DesignReviewEditorState =
+  | { mode: "create" | "edit"; item?: DesignReview }
+  | { mode: "delete"; item: DesignReview }
+  | null;
+
+const emptyDesignReviewForm: DesignReviewFormValues = {
+  title: "",
+  designUrl: "",
+  status: "DRAFT",
+  findings: "",
+  recommendations: "",
 };
 
 type ActivityItem = {
@@ -77,12 +133,14 @@ type FormValues = {
   description: string;
   url: string;
   type: ResourceType;
+  category: ResourceCategory | "";
 };
 
 const descriptions: Record<string, string> = {
   technology:
     "Technology, engineering, infrastructure, and product development.",
-  operations: "Coordination, process management, and cross-functional execution that keep the organization running smoothly.",
+  operations:
+    "Coordination, process management, and cross-functional execution that keep the organization running smoothly.",
   people: "People operations, team development, and organizational culture.",
   design: "Design direction, user experience, and visual systems.",
   marketing: "Brand strategy, communications, and marketing initiatives.",
@@ -102,6 +160,7 @@ const emptyForm: FormValues = {
   description: "",
   url: "",
   type: "LINK",
+  category: "",
 };
 
 function getError(payload: ApiResult<unknown>, fallback: string) {
@@ -164,6 +223,13 @@ function DepartmentWorkspaceContent() {
   const [department, setDepartment] = useState<Department | null>(null);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
+  const [designReviews, setDesignReviews] = useState<DesignReview[]>([]);
+  const [reviewEditor, setReviewEditor] =
+    useState<DesignReviewEditorState>(null);
+  const [reviewFormValues, setReviewFormValues] =
+    useState<DesignReviewFormValues>(emptyDesignReviewForm);
+  const [reviewSaving, setReviewSaving] = useState(false);
+  const [reviewError, setReviewError] = useState("");
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [editor, setEditor] = useState<EditorState>(null);
@@ -177,12 +243,15 @@ function DepartmentWorkspaceContent() {
   const loadWorkspace = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const [departmentData, announcementData, resourceData] =
-          await Promise.all([
-            request<Department>(baseUrl, "GET"),
-            request<Announcement[]>(`${baseUrl}/announcements`, "GET"),
-            request<Resource[]>(`${baseUrl}/resources`, "GET"),
-          ]);
+        const departmentData = await request<Department>(baseUrl, "GET");
+
+        const [announcementData, resourceData, reviewData] = await Promise.all([
+          request<Announcement[]>(`${baseUrl}/announcements`, "GET"),
+          request<Resource[]>(`${baseUrl}/resources`, "GET"),
+          departmentData.slug === "design"
+            ? request<DesignReview[]>(`${baseUrl}/design-reviews`, "GET")
+            : Promise.resolve([] as DesignReview[]),
+        ]);
 
         if (signal?.aborted) return;
 
@@ -190,6 +259,7 @@ function DepartmentWorkspaceContent() {
         setDepartment(departmentData);
         setAnnouncements(announcementData);
         setResources(resourceData);
+        setDesignReviews(reviewData);
       } catch (error) {
         if (signal?.aborted) return;
 
@@ -238,6 +308,20 @@ function DepartmentWorkspaceContent() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [editor, saving]);
 
+  useEffect(() => {
+    if (!reviewEditor) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !reviewSaving) {
+        setReviewEditor(null);
+        setReviewError("");
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [reviewEditor, reviewSaving]);
+
   function openEditor(kind: ContentKind, item?: Announcement | Resource) {
     setDialogError("");
 
@@ -254,6 +338,7 @@ function DepartmentWorkspaceContent() {
         description: item.description ?? "",
         url: item.url,
         type: item.type,
+        category: item.category ?? "",
       });
     } else {
       setFormValues(emptyForm);
@@ -285,6 +370,9 @@ function DepartmentWorkspaceContent() {
             description: formValues.description.trim(),
             url: formValues.url.trim(),
             type: formValues.type,
+            ...(department?.slug === "design"
+              ? { category: formValues.category }
+              : {}),
           };
 
     try {
@@ -336,6 +424,109 @@ function DepartmentWorkspaceContent() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openDesignReviewEditor(item?: DesignReview) {
+    setReviewError("");
+
+    if (item) {
+      setReviewFormValues({
+        title: item.title,
+        designUrl: item.designUrl,
+        status: item.status,
+        findings: item.findings,
+        recommendations: item.recommendations,
+      });
+
+      setReviewEditor({ mode: "edit", item });
+    } else {
+      setReviewFormValues(emptyDesignReviewForm);
+      setReviewEditor({ mode: "create" });
+    }
+  }
+
+  async function handleDesignReviewSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (
+      !reviewEditor ||
+      reviewEditor.mode === "delete" ||
+      department?.slug !== "design"
+    ) {
+      return;
+    }
+
+    setReviewSaving(true);
+    setReviewError("");
+
+    const isEditing = reviewEditor.mode === "edit";
+    const itemId = reviewEditor.item?.id;
+
+    const body = {
+      title: reviewFormValues.title.trim(),
+      designUrl: reviewFormValues.designUrl.trim(),
+      status: reviewFormValues.status,
+      findings: reviewFormValues.findings.trim(),
+      recommendations: reviewFormValues.recommendations.trim(),
+    };
+
+    try {
+      await request(
+        `${baseUrl}/design-reviews${
+          itemId ? `/${encodeURIComponent(itemId)}` : ""
+        }`,
+        isEditing ? "PATCH" : "POST",
+        body,
+      );
+
+      setReviewEditor(null);
+      setToast(
+        `Design review ${isEditing ? "updated" : "created"} successfully.`,
+      );
+
+      await loadWorkspace();
+    } catch (error) {
+      setReviewError(
+        error instanceof Error
+          ? error.message
+          : "Unable to save the design review.",
+      );
+    } finally {
+      setReviewSaving(false);
+    }
+  }
+
+  async function handleDesignReviewDelete() {
+    if (
+      !reviewEditor ||
+      reviewEditor.mode !== "delete" ||
+      department?.slug !== "design"
+    ) {
+      return;
+    }
+
+    setReviewSaving(true);
+    setReviewError("");
+
+    try {
+      await request(
+        `${baseUrl}/design-reviews/${encodeURIComponent(reviewEditor.item.id)}`,
+        "DELETE",
+      );
+
+      setReviewEditor(null);
+      setToast("Design review deleted successfully.");
+
+      await loadWorkspace();
+    } catch (error) {
+      setReviewError(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete the design review.",
+      );
+    } finally {
+      setReviewSaving(false);
     }
   }
 
@@ -427,7 +618,7 @@ function DepartmentWorkspaceContent() {
 
   return (
     <main
-      className={`management-page management-workspace-page${department.slug === "operations" ? " management-workspace-operations" : ""}`}
+      className={`management-page management-workspace-page${department.slug === "operations" ? " management-workspace-operations" : ""}${department.slug === "design" ? " management-workspace-design" : ""}${department.slug === "marketing" ? " management-workspace-marketing" : ""}${department.slug === "people" ? " management-workspace-people" : ""}`}
     >
       <header className="management-header">
         <Link href="/" className="management-brand">
@@ -482,97 +673,131 @@ function DepartmentWorkspaceContent() {
 
         <section className="management-workspace-stats">
           <div>
-            <span>TEAM MEMBERS</span>
+            <span>
+              {department.slug === "design"
+                ? "DESIGN TEAM"
+                : department.slug === "marketing"
+                  ? "MARKETING TEAM"
+                  : "TEAM MEMBERS"}
+            </span>
             <strong>{department.memberCount}</strong>
             <small>Active department members</small>
           </div>
+
           <div>
-            <span>ANNOUNCEMENTS</span>
+            <span>
+              {department.slug === "design"
+                ? "DESIGN UPDATES"
+                : department.slug === "marketing"
+                  ? "MARKETING UPDATES"
+                  : "ANNOUNCEMENTS"}
+            </span>
             <strong>{announcements.length}</strong>
             <small>Updates shared with the team</small>
           </div>
+
           <div>
-            <span>RESOURCES</span>
+            <span>
+              {department.slug === "design"
+                ? "DESIGN RESOURCES"
+                : department.slug === "marketing"
+                  ? "MARKETING RESOURCES"
+                  : "RESOURCES"}
+            </span>
             <strong>{resources.length}</strong>
             <small>Resources available to members</small>
           </div>
         </section>
 
-        <section className="management-workspace-section management-activity-section">
-          <div className="management-workspace-section-heading">
-            <div>
-              <span className="management-eyebrow">LATEST CHANGES</span>
-              <h2>Recent activity</h2>
-              <p>Recently published or updated department content.</p>
+        {department.slug !== "marketing" && (
+          <section className="management-workspace-section management-activity-section">
+            <div className="management-workspace-section-heading">
+              <div>
+                <span className="management-eyebrow">LATEST CHANGES</span>
+                <h2>Recent activity</h2>
+                <p>Recently published or updated department content.</p>
+              </div>
+              <span className="management-count">
+                {recentActivity.length}{" "}
+                {recentActivity.length === 1 ? "event" : "events"}
+              </span>
             </div>
-            <span className="management-count">
-              {recentActivity.length}{" "}
-              {recentActivity.length === 1 ? "event" : "events"}
-            </span>
-          </div>
 
-          {recentActivity.length > 0 ? (
-            <div className="management-activity-list">
-              {recentActivity.map((item) => (
-                <article className="management-activity-item" key={item.id}>
-                  <div
-                    className="management-activity-marker"
-                    aria-hidden="true"
-                  >
-                    {item.category === "announcement" ? "A" : "R"}
-                  </div>
+            {recentActivity.length > 0 ? (
+              <div className="management-activity-list">
+                {recentActivity.map((item) => (
+                  <article className="management-activity-item" key={item.id}>
+                    <div
+                      className="management-activity-marker"
+                      aria-hidden="true"
+                    >
+                      {item.category === "announcement" ? "A" : "R"}
+                    </div>
 
-                  <div className="management-activity-content">
-                    <span className="management-activity-category">
-                      {item.category === "announcement"
-                        ? "ANNOUNCEMENT"
-                        : "RESOURCE"}
-                    </span>
-                    <p>
-                      {item.action === "updated" ? (
-                        <>
-                          This{" "}
-                          {item.category === "announcement"
-                            ? "announcement"
-                            : "resource"}{" "}
-                          was updated. Originally{" "}
-                          {item.category === "announcement"
-                            ? "published"
-                            : "added"}{" "}
-                          by <strong>{item.actor}</strong>.
-                        </>
-                      ) : (
-                        <>
-                          <strong>{item.actor}</strong> {item.action}{" "}
-                          {item.category === "announcement"
-                            ? "an announcement"
-                            : "a resource"}
-                        </>
-                      )}
-                    </p>
-                    <strong className="management-activity-title">
-                      {item.title}
-                    </strong>
-                  </div>
+                    <div className="management-activity-content">
+                      <span className="management-activity-category">
+                        {item.category === "announcement"
+                          ? "ANNOUNCEMENT"
+                          : "RESOURCE"}
+                      </span>
+                      <p>
+                        {item.action === "updated" ? (
+                          <>
+                            This{" "}
+                            {item.category === "announcement"
+                              ? "announcement"
+                              : "resource"}{" "}
+                            was updated. Originally{" "}
+                            {item.category === "announcement"
+                              ? "published"
+                              : "added"}{" "}
+                            by <strong>{item.actor}</strong>.
+                          </>
+                        ) : (
+                          <>
+                            <strong>{item.actor}</strong> {item.action}{" "}
+                            {item.category === "announcement"
+                              ? "an announcement"
+                              : "a resource"}
+                          </>
+                        )}
+                      </p>
+                      <strong className="management-activity-title">
+                        {item.title}
+                      </strong>
+                    </div>
 
-                  <time
-                    className="management-activity-date"
-                    dateTime={item.occurredAt}
-                  >
-                    {formatDate(item.occurredAt)}
-                  </time>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="management-empty-state">
-              <h3>No recent activity</h3>
-              <p>
-                Published announcements and shared resources will appear here.
-              </p>
-            </div>
-          )}
-        </section>
+                    <time
+                      className="management-activity-date"
+                      dateTime={item.occurredAt}
+                    >
+                      {formatDate(item.occurredAt)}
+                    </time>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="management-empty-state">
+                <h3>No recent activity</h3>
+                <p>
+                  Published announcements and shared resources will appear here.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {department.slug === "marketing" && (
+          <MarketingDashboard
+            slug={department.slug}
+            isHead={isHead}
+            onToast={setToast}
+          />
+        )}
+
+        {department.slug === "people" && (
+          <PeopleDashboard slug={department.slug} isHead={isHead} />
+        )}
 
         <section className="management-workspace-section">
           <div className="management-workspace-section-heading">
@@ -723,9 +948,16 @@ function DepartmentWorkspaceContent() {
               {resources.map((resource) => (
                 <article className="management-resource-card" key={resource.id}>
                   <div className="management-resource-card-top">
-                    <span className="management-resource-type">
-                      {resource.type}
-                    </span>
+                    <div className="management-resource-card-labels">
+                      <span className="management-resource-type">
+                        {resource.type}
+                      </span>
+                      {department.slug === "design" && resource.category && (
+                        <span className="management-design-resource-category">
+                          {resourceCategoryLabels[resource.category]}
+                        </span>
+                      )}
+                    </div>
                     {isHead && (
                       <div className="management-content-actions">
                         <button
@@ -773,6 +1005,193 @@ function DepartmentWorkspaceContent() {
             </div>
           )}
         </section>
+
+        {department.slug === "design" && (
+          <section className="management-workspace-section management-design-reviews">
+            <div className="management-workspace-section-heading">
+              <div>
+                <span className="management-eyebrow">DESIGN QUALITY</span>
+                <h2>UI/UX reviews</h2>
+                <p>
+                  Record design feedback, usability findings, and actionable
+                  recommendations.
+                </p>
+              </div>
+
+              {isHead && (
+                <button
+                  type="button"
+                  className="management-primary-button"
+                  onClick={() => openDesignReviewEditor()}
+                >
+                  + New review
+                </button>
+              )}
+            </div>
+
+            <div className="management-design-review-stats">
+              <article>
+                <span>TOTAL REVIEWS</span>
+                <strong>{designReviews.length}</strong>
+              </article>
+              <article>
+                <span>DRAFT</span>
+                <strong>
+                  {
+                    designReviews.filter((review) => review.status === "DRAFT")
+                      .length
+                  }
+                </strong>
+              </article>
+              <article>
+                <span>IN REVIEW</span>
+                <strong>
+                  {
+                    designReviews.filter(
+                      (review) => review.status === "IN_REVIEW",
+                    ).length
+                  }
+                </strong>
+              </article>
+              <article>
+                <span>COMPLETED</span>
+                <strong>
+                  {
+                    designReviews.filter(
+                      (review) => review.status === "COMPLETED",
+                    ).length
+                  }
+                </strong>
+              </article>
+            </div>
+
+            {designReviews.length > 0 ? (
+              <div className="management-design-review-list">
+                {designReviews.map((review) => (
+                  <article
+                    className="management-content-card management-design-review-card"
+                    key={review.id}
+                  >
+                    <div className="management-content-card-heading">
+                      <div>
+                        <h3>{review.title}</h3>
+                        <span>
+                          By {review.createdBy?.name ?? "Former member"} ·{" "}
+                          Updated {formatDate(review.updatedAt)}
+                        </span>
+                      </div>
+
+                      <div className="management-design-review-card-actions">
+                        <span
+                          className={`management-design-review-status management-design-review-status-${review.status.toLowerCase().replace("_", "-")}`}
+                        >
+                          {review.status === "IN_REVIEW"
+                            ? "In review"
+                            : review.status === "COMPLETED"
+                              ? "Completed"
+                              : "Draft"}
+                        </span>
+
+                        {isHead && (
+                          <div className="management-content-actions">
+                            <button
+                              type="button"
+                              onClick={() => openDesignReviewEditor(review)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="management-danger-text"
+                              onClick={() => {
+                                setReviewError("");
+                                setReviewEditor({
+                                  mode: "delete",
+                                  item: review,
+                                });
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <a
+                      className="management-design-review-link"
+                      href={review.designUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open design reference ↗
+                    </a>
+
+                    <div className="management-design-review-details">
+                      <div>
+                        <h4>Findings</h4>
+                        <p>{review.findings || "No findings recorded yet."}</p>
+                      </div>
+
+                      <div>
+                        <h4>Recommendations</h4>
+                        <p>
+                          {review.recommendations ||
+                            "No recommendations recorded yet."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="management-design-review-footer">
+                      <span>
+                        {review.reviewedAt
+                          ? `Reviewed ${formatDate(review.reviewedAt)}`
+                          : `Created ${formatDate(review.createdAt)}`}
+                      </span>
+                      {review.status === "COMPLETED" && (
+                        <span>Review completed</span>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <div className="management-empty-state">
+                <h3>No UI/UX reviews yet</h3>
+                <p>
+                  {isHead
+                    ? "Create a review to document design feedback and recommendations."
+                    : "Design review records will appear here when they are created."}
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {department.slug === "design" && (
+          <section className="management-workspace-section management-design-guidelines">
+            <div className="management-workspace-section-heading">
+              <div>
+                <span className="management-eyebrow">DESIGN STANDARDS</span>
+                <h2>Brand guidelines</h2>
+                <p>
+                  The approved brand reference for consistent visual
+                  communication.
+                </p>
+              </div>
+            </div>
+
+            <div className="management-empty-state">
+              <h3>Brand guidelines not published yet</h3>
+              <p>
+                Approved logo usage, typography, color specifications, and
+                visual standards have not been published here. The Design Head
+                can add the approved guidelines as a Guide resource when they
+                are ready.
+              </p>
+            </div>
+          </section>
+        )}
 
         <section className="management-notice">
           <div className="management-notice-icon">i</div>
@@ -943,6 +1362,36 @@ function DepartmentWorkspaceContent() {
                       />
                       <small>Use a valid HTTP or HTTPS link.</small>
                     </label>
+                    {department?.slug === "design" && (
+                      <label className="management-form-field">
+                        <span>Asset category</span>
+                        <select
+                          name="category"
+                          value={formValues.category}
+                          onChange={(event) =>
+                            setFormValues((current) => ({
+                              ...current,
+                              category: event.target.value as
+                                | ResourceCategory
+                                | "",
+                            }))
+                          }
+                          required
+                        >
+                          <option value="">Select an asset category</option>
+                          <option value="LOGO">Logo</option>
+                          <option value="TYPOGRAPHY">Typography</option>
+                          <option value="COLOR_PALETTE">Color palette</option>
+                          <option value="ICON">Icon</option>
+                          <option value="TEMPLATE">Template</option>
+                          <option value="REFERENCE">Reference</option>
+                        </select>
+                        <small>
+                          Choose the category that best describes this design
+                          asset.
+                        </small>
+                      </label>
+                    )}
                     <label className="management-form-field">
                       <span>Resource type</span>
                       <select
@@ -994,6 +1443,226 @@ function DepartmentWorkspaceContent() {
                         : editor.kind === "announcement"
                           ? "Publish announcement"
                           : "Add resource"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
+
+      {reviewEditor && (
+        <div
+          className="management-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !reviewSaving) {
+              setReviewEditor(null);
+              setReviewError("");
+            }
+          }}
+        >
+          <section
+            className="management-dialog management-design-review-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="design-review-dialog-title"
+          >
+            <div className="management-dialog-heading">
+              <div>
+                <span className="management-eyebrow">
+                  {reviewEditor.mode === "delete"
+                    ? "CONFIRM ACTION"
+                    : "DESIGN QUALITY"}
+                </span>
+                <h2 id="design-review-dialog-title">
+                  {reviewEditor.mode === "delete"
+                    ? "Delete this review?"
+                    : reviewEditor.mode === "edit"
+                      ? "Edit design review"
+                      : "Create design review"}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                className="management-dialog-close"
+                aria-label="Close review dialog"
+                disabled={reviewSaving}
+                onClick={() => {
+                  setReviewEditor(null);
+                  setReviewError("");
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            {reviewEditor.mode === "delete" ? (
+              <>
+                <p className="management-dialog-description">
+                  You are about to permanently delete{" "}
+                  <strong>{reviewEditor.item.title}</strong>. This action cannot
+                  be undone.
+                </p>
+
+                {reviewError && (
+                  <p className="management-dialog-error" role="alert">
+                    {reviewError}
+                  </p>
+                )}
+
+                <div className="management-dialog-actions">
+                  <button
+                    type="button"
+                    className="management-secondary-button"
+                    disabled={reviewSaving}
+                    onClick={() => {
+                      setReviewEditor(null);
+                      setReviewError("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    className="management-danger-button"
+                    disabled={reviewSaving}
+                    onClick={() => void handleDesignReviewDelete()}
+                  >
+                    {reviewSaving ? "Deleting..." : "Delete review"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleDesignReviewSave}>
+                <label className="management-form-field">
+                  <span>Review title</span>
+                  <input
+                    name="title"
+                    value={reviewFormValues.title}
+                    onChange={(event) =>
+                      setReviewFormValues((current) => ({
+                        ...current,
+                        title: event.target.value,
+                      }))
+                    }
+                    maxLength={160}
+                    placeholder="e.g. Checkout flow usability review"
+                    required
+                    autoFocus
+                  />
+                </label>
+
+                <label className="management-form-field">
+                  <span>Design reference URL</span>
+                  <input
+                    name="designUrl"
+                    type="url"
+                    value={reviewFormValues.designUrl}
+                    onChange={(event) =>
+                      setReviewFormValues((current) => ({
+                        ...current,
+                        designUrl: event.target.value,
+                      }))
+                    }
+                    maxLength={2048}
+                    placeholder="https://example.com/design"
+                    required
+                  />
+                  <small>
+                    Link to the design, prototype, or screen being reviewed.
+                  </small>
+                </label>
+
+                <label className="management-form-field">
+                  <span>Review status</span>
+                  <select
+                    name="status"
+                    value={reviewFormValues.status}
+                    onChange={(event) =>
+                      setReviewFormValues((current) => ({
+                        ...current,
+                        status: event.target.value as DesignReviewStatus,
+                      }))
+                    }
+                  >
+                    <option value="DRAFT">Draft</option>
+                    <option value="IN_REVIEW">In review</option>
+                    <option value="COMPLETED">Completed</option>
+                  </select>
+                </label>
+
+                <label className="management-form-field">
+                  <span>Findings</span>
+                  <textarea
+                    name="findings"
+                    value={reviewFormValues.findings}
+                    onChange={(event) =>
+                      setReviewFormValues((current) => ({
+                        ...current,
+                        findings: event.target.value,
+                      }))
+                    }
+                    rows={5}
+                    maxLength={10000}
+                    placeholder="Document usability issues, inconsistencies, accessibility concerns, or other observations."
+                    required={reviewFormValues.status === "COMPLETED"}
+                  />
+                  <small>Maximum 10,000 characters.</small>
+                </label>
+
+                <label className="management-form-field">
+                  <span>Recommendations</span>
+                  <textarea
+                    name="recommendations"
+                    value={reviewFormValues.recommendations}
+                    onChange={(event) =>
+                      setReviewFormValues((current) => ({
+                        ...current,
+                        recommendations: event.target.value,
+                      }))
+                    }
+                    rows={5}
+                    maxLength={10000}
+                    placeholder="Record specific improvements or suggested design changes."
+                    required={reviewFormValues.status === "COMPLETED"}
+                  />
+                  <small>
+                    Both findings and recommendations are required to complete a
+                    review.
+                  </small>
+                </label>
+
+                {reviewError && (
+                  <p className="management-dialog-error" role="alert">
+                    {reviewError}
+                  </p>
+                )}
+
+                <div className="management-dialog-actions">
+                  <button
+                    type="button"
+                    className="management-secondary-button"
+                    disabled={reviewSaving}
+                    onClick={() => {
+                      setReviewEditor(null);
+                      setReviewError("");
+                    }}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="management-primary-button"
+                    disabled={reviewSaving}
+                  >
+                    {reviewSaving
+                      ? "Saving..."
+                      : reviewEditor.mode === "edit"
+                        ? "Save changes"
+                        : "Create review"}
                   </button>
                 </div>
               </form>
